@@ -1,0 +1,1840 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Destilación Multicomponente — Crudos del Mundo</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&family=Orbitron:wght@400;700&display=swap');
+
+:root {
+  --bg:#0a0c10; --panel:#0f1318; --border:#1e2d3d;
+  --accent:#ff6b1a; --accent2:#ffaa44;
+  --blue:#2196f3; --teal:#00bcd4; --green:#4caf50;
+  --yellow:#ffc107; --red:#f44336; --text:#c8d8e8; --dim:#5a7080;
+}
+/* ══ PANTALLA DE ACTIVACION ══ */
+#pantallaActivacion {
+  position: fixed; inset: 0; z-index: 9999;
+  background: linear-gradient(135deg, #0a0c10 0%, #0f1318 60%, #0a0c10 100%);
+  display: flex; align-items: center; justify-content: center;
+}
+#pantallaActivacion.oculto { display: none; }
+.act-card {
+  background: #0f1318; border: 1px solid #ff6b1a;
+  border-radius: 12px; padding: 40px 44px; max-width: 480px; width: 90%;
+  box-shadow: 0 0 40px rgba(255,107,26,0.2), 0 20px 60px rgba(0,0,0,0.6);
+  text-align: center;
+}
+.act-logo { font-size: 48px; margin-bottom: 10px; }
+.act-titulo {
+  font-family: 'Orbitron', monospace; font-size: 18px; font-weight: bold;
+  color: #ff6b1a; text-shadow: 0 0 18px #ff6b1a; margin-bottom: 4px;
+  letter-spacing: 2px;
+}
+.act-sub { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: #5a7080; margin-bottom: 24px; letter-spacing: 2px; }
+.act-input {
+  width: 100%; padding: 12px 16px; font-size: 14px;
+  background: #0a0c10; border: 1px solid #1e2d3d; border-radius: 6px;
+  color: #c8d8e8; text-align: center; letter-spacing: 3px; text-transform: uppercase;
+  margin-bottom: 12px; outline: none; font-family: 'Share Tech Mono', monospace;
+}
+.act-input:focus { border-color: #ff6b1a; box-shadow: 0 0 8px rgba(255,107,26,0.3); }
+.act-btn {
+  width: 100%; padding: 13px; font-size: 14px; font-weight: bold;
+  background: #ff6b1a; color: #0a0c10; border: none;
+  border-radius: 6px; cursor: pointer; font-family: 'Orbitron', monospace;
+  letter-spacing: 2px; transition: all .2s;
+}
+.act-btn:hover { background: #ffaa44; box-shadow: 0 0 16px rgba(255,107,26,0.5); }
+.act-btn:disabled { opacity: 0.6; cursor: wait; }
+.act-error { font-family: 'Share Tech Mono', monospace; font-size: 12px; color: #f44336; margin-top: 8px; min-height: 20px; }
+.act-badge {
+  display: inline-block; background: rgba(255,107,26,0.1);
+  border: 1px solid #ff6b1a; border-radius: 20px;
+  padding: 4px 14px; font-size: 11px; font-weight: bold;
+  color: #ff6b1a; margin-bottom: 20px;
+  font-family: 'Share Tech Mono', monospace; letter-spacing: 1px;
+}
+.act-licencia { font-family: 'Share Tech Mono', monospace; font-size: 10px; color: #5a7080; margin-top: 18px; line-height: 1.8; letter-spacing: 1px; }
+
+/* ══ BADGE LICENCIA ACTIVA ══ */
+#badgeLicencia {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(76,175,80,0.15); border: 1px solid #4caf50;
+  border-radius: 20px; padding: 3px 12px;
+  font-size: 11px; color: #4caf50; font-weight: bold;
+  margin-left: 10px; font-family: 'Share Tech Mono', monospace;
+}
+#btnCerrarSesion {
+  display: none; margin-left: 8px; padding: 3px 10px;
+  font-size: 10px; background: rgba(244,67,54,0.15);
+  color: #f44336; border: 1px solid #f44336;
+  border-radius: 12px; cursor: pointer;
+  font-family: 'Share Tech Mono', monospace; letter-spacing: 1px;
+}
+
+/* ══ PANEL ADMINISTRADOR ══ */
+#panelAdmin {
+  display: none; position: fixed; inset: 0; z-index: 9998;
+  background: rgba(0,0,0,0.75); align-items: center; justify-content: center;
+}
+#panelAdmin.visible { display: flex; }
+.admin-card {
+  background: #0f1318; border: 1px solid #ff6b1a;
+  border-radius: 12px; padding: 28px 32px; max-width: 700px; width: 95%;
+  max-height: 85vh; overflow-y: auto;
+  box-shadow: 0 0 40px rgba(255,107,26,0.2);
+}
+.admin-titulo { font-family: 'Orbitron', monospace; font-size: 15px; color: #ff6b1a; margin-bottom: 4px; letter-spacing: 2px; }
+.admin-sub { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: #5a7080; margin-bottom: 18px; }
+.admin-tabla { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; font-family: 'Share Tech Mono', monospace; }
+.admin-tabla th { background: rgba(255,107,26,0.2); color: #ff6b1a; padding: 8px 10px; text-align: left; border-bottom: 1px solid #1e2d3d; }
+.admin-tabla td { border-bottom: 1px solid #1e2d3d; padding: 7px 10px; color: #c8d8e8; }
+.admin-tabla tr:hover td { background: rgba(255,107,26,0.05); }
+.tag-activa { background: rgba(76,175,80,0.2); color: #4caf50; border-radius: 4px; padding: 2px 8px; font-size: 10px; font-weight: bold; }
+.tag-inactiva { background: rgba(244,67,54,0.2); color: #f44336; border-radius: 4px; padding: 2px 8px; font-size: 10px; }
+.admin-nueva { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+.admin-nueva input {
+  flex: 1; min-width: 130px; padding: 7px 10px; font-size: 12px;
+  background: #0a0c10; border: 1px solid #1e2d3d; color: #c8d8e8;
+  border-radius: 6px; font-family: 'Share Tech Mono', monospace;
+}
+.admin-nueva input:focus { outline: none; border-color: #ff6b1a; }
+.btn-admin-add { padding: 7px 16px; background: #4caf50; color: #0a0c10; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-family: 'Orbitron', monospace; font-size: 11px; }
+.btn-admin-del { background: none; border: none; color: #f44336; cursor: pointer; font-size: 15px; padding: 2px 5px; }
+.btn-cerrar-admin { float: right; padding: 6px 14px; background: #1e2d3d; border: 1px solid #2e3d4d; color: #c8d8e8; border-radius: 6px; cursor: pointer; font-size: 12px; font-family: 'Share Tech Mono', monospace; }
+
+/* ══ MODAL ADMIN ACCESO ══ */
+#modalAdminAcceso {
+  display: none; position: fixed; inset: 0; z-index: 9997;
+  background: rgba(0,0,0,0.7); align-items: center; justify-content: center;
+}
+#modalAdminAcceso .inner {
+  background: #0f1318; border: 1px solid #ff6b1a; border-radius: 12px;
+  padding: 30px 34px; max-width: 340px; width: 90%; text-align: center;
+  box-shadow: 0 0 30px rgba(255,107,26,0.2);
+}
+
+/* ══ LICENCIA PIE ══ */
+.licencia-pie {
+  margin-top: 30px; border-top: 1px solid #1e2d3d;
+  padding: 16px 20px; background: #0a0c10;
+  font-family: 'Share Tech Mono', monospace; font-size: 11px;
+  color: #5a7080; line-height: 1.8; border-radius: 0 0 8px 8px;
+}
+
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(33,150,243,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(33,150,243,.04) 1px,transparent 1px);background-size:44px 44px;pointer-events:none;z-index:0;}
+.wrap{position:relative;z-index:1;padding:14px 18px;max-width:1800px;margin:0 auto;}
+
+header{text-align:center;padding:12px 0 14px;border-bottom:1px solid var(--border);margin-bottom:14px;}
+header h1{font-family:'Orbitron',monospace;font-size:20px;color:var(--accent);text-shadow:0 0 18px var(--accent);letter-spacing:3px;}
+header p{color:var(--dim);font-size:11px;letter-spacing:2px;margin-top:3px;font-family:'Share Tech Mono',monospace;}
+
+.status-bar{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:5px 12px;font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--green);display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+.dot-pulse{width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 1.4s infinite;}
+@keyframes pulse{0%,100%{opacity:.4}50%{opacity:1}}
+
+.metrics-row{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px;}
+.metric-box{background:var(--panel);border:1px solid var(--border);border-radius:7px;padding:10px 8px;text-align:center;}
+.metric-val{font-family:'Orbitron',monospace;font-size:20px;color:var(--accent);line-height:1.1;}
+.metric-lbl{font-size:11px;color:var(--dim);letter-spacing:.5px;margin-top:3px;font-family:'Share Tech Mono',monospace;}
+
+/* 3-column: left controls | center tower | right results */
+.main-layout{display:grid;grid-template-columns:300px 320px 1fr;gap:14px;align-items:start;}
+
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:14px;}
+.ptitle{font-family:'Orbitron',monospace;font-size:10px;letter-spacing:2px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:7px;margin-bottom:12px;display:flex;align-items:center;gap:6px;}
+.ptitle::before{content:'▶';font-size:8px;}
+
+.ctrl{margin-bottom:13px;}
+.clabel{font-size:13px;color:var(--dim);margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;}
+.clabel span{color:var(--accent2);font-family:'Share Tech Mono',monospace;font-size:14px;font-weight:700;}
+input[type=range]{-webkit-appearance:none;width:100%;height:4px;background:var(--border);border-radius:2px;outline:none;cursor:pointer;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--accent);box-shadow:0 0 7px var(--accent);cursor:pointer;}
+select{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:7px 9px;border-radius:5px;font-family:'Rajdhani',sans-serif;font-size:13px;outline:none;cursor:pointer;}
+select:focus{border-color:var(--accent);}
+
+/* CUT CARDS */
+.cut-card{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:10px 12px;margin-bottom:8px;transition:border-color .25s;}
+.cut-card:hover{border-color:var(--accent);}
+.cut-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;}
+.cut-name{display:flex;align-items:center;gap:7px;font-family:'Orbitron',monospace;font-size:10px;letter-spacing:1px;}
+.cut-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+.cut-range{font-size:11px;color:var(--dim);font-family:'Share Tech Mono',monospace;}
+.bar-bg{height:7px;background:var(--border);border-radius:4px;overflow:hidden;margin:4px 0;}
+.bar-fill{height:100%;border-radius:4px;transition:width .6s ease;}
+.cut-stats{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:3px;margin-top:5px;}
+.cstat{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--dim);}
+.cstat span{color:var(--teal);}
+
+.stage-row{display:flex;align-items:center;gap:7px;margin-bottom:5px;}
+.slabel{font-size:12px;width:105px;flex-shrink:0;}
+.sblocks{display:flex;gap:2px;flex:1;flex-wrap:wrap;}
+.sblock{width:13px;height:13px;border-radius:2px;background:var(--border);transition:background .35s;}
+.sblock.on{box-shadow:0 0 3px currentColor;}
+.snum{font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--accent2);width:26px;text-align:right;}
+
+.bal-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px;font-family:'Share Tech Mono',monospace;font-size:13px;}
+.bal-k{color:var(--dim);}
+.bal-v{color:var(--accent2);}
+
+/* TABS */
+.tabs{display:flex;gap:4px;margin-bottom:12px;flex-wrap:wrap;}
+.tab{padding:7px 13px;border-radius:5px;border:1px solid var(--border);font-family:'Share Tech Mono',monospace;font-size:11px;cursor:pointer;background:transparent;color:var(--dim);transition:all .2s;letter-spacing:.5px;}
+.tab:hover{border-color:var(--accent);color:var(--accent);}
+.tab.active{background:var(--accent);border-color:var(--accent);color:#000;font-weight:700;}
+.tab-content{display:none;}
+.tab-content.active{display:block;}
+
+.mct-label{font-size:11px;color:var(--dim);font-family:'Share Tech Mono',monospace;margin-bottom:5px;letter-spacing:.5px;}
+canvas.mct{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:5px;display:block;}
+
+.eff-table{width:100%;border-collapse:collapse;font-size:13px;}
+.eff-table th{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--dim);letter-spacing:1px;padding:7px 8px;border-bottom:1px solid var(--border);text-align:left;}
+.eff-table td{padding:8px 8px;border-bottom:1px solid rgba(30,45,61,.5);font-family:'Share Tech Mono',monospace;font-size:12px;}
+.eff-bar-bg{height:5px;background:var(--border);border-radius:3px;overflow:hidden;margin-top:3px;}
+.eff-bar{height:100%;border-radius:3px;transition:width .5s;}
+
+.energy-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.energy-card{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:11px;}
+.energy-val{font-family:'Orbitron',monospace;font-size:17px;margin-bottom:3px;}
+.energy-lbl{font-size:12px;color:var(--dim);font-family:'Share Tech Mono',monospace;}
+.energy-sub{font-size:11px;color:var(--dim);margin-top:4px;font-family:'Share Tech Mono',monospace;}
+
+.temp-row{display:flex;gap:2px;align-items:flex-end;height:44px;margin-top:6px;}
+.tbar{flex:1;border-radius:2px 2px 0 0;min-height:3px;transition:height .5s;}
+
+/* TOWER ANIMATIONS */
+@keyframes riseV{0%{transform:translateY(0);opacity:.8}100%{transform:translateY(-110px);opacity:0}}
+@keyframes fallL{0%{transform:translateY(0);opacity:.8}100%{transform:translateY(75px);opacity:0}}
+@keyframes flowIn{0%{transform:translateX(-18px);opacity:0}50%{opacity:1}100%{transform:translateX(0);opacity:.7}}
+.vp{animation:riseV 1.9s ease-in infinite;}
+.lp{animation:fallL 2.3s ease-in infinite;}
+.fp{animation:flowIn 1.6s ease infinite;}
+</style>
+</head>
+<body>
+
+<!-- ══ PANTALLA DE ACTIVACION ══ -->
+<div id="pantallaActivacion">
+  <div class="act-card">
+    <div class="act-logo">🛢️</div>
+    <div class="act-titulo">SIMULADOR CRUDOS</div>
+    <div class="act-sub">DESTILACION MULTICOMPONENTE — CRUDOS DEL MUNDO</div>
+    <div class="act-badge">🔐 REQUIERE LICENCIA DE USO</div>
+    <input class="act-input" id="inputClave" type="text" maxlength="30"
+      placeholder="GS-XXXX-COM-DEST-NXXX"
+      oninput="this.value=this.value.toUpperCase()"
+      onkeydown="if(event.key==='Enter')activarLicencia()">
+    <button class="act-btn" onclick="activarLicencia()">▶ ACTIVAR</button>
+    <div class="act-error" id="errorClave"></div>
+    <div class="act-licencia">
+      SOFTWARE EDUCATIVO — AUTOR: GUSTAVO SANCHEZ — 2026<br>
+      USO PERSONAL, NO EXCLUSIVO Y NO TRANSFERIBLE.<br>
+      PARA SOLICITAR UNA LICENCIA: CONTACTAR AL AUTOR.
+    </div>
+  </div>
+</div>
+
+<!-- ══ PANEL ADMINISTRADOR ══ -->
+<div id="panelAdmin">
+  <div class="admin-card">
+    <button class="btn-cerrar-admin" onclick="cerrarAdmin()">✕ CERRAR</button>
+    <div class="admin-titulo">🛡 PANEL DE ADMINISTRADOR</div>
+    <div class="admin-sub">Gestion de licencias — Gustavo Sanchez 2026</div>
+    <div style="font-size:11px;font-weight:bold;color:#ff6b1a;margin-bottom:6px;font-family:'Share Tech Mono',monospace;">LICENCIAS REGISTRADAS</div>
+    <table class="admin-tabla">
+      <thead><tr><th>#</th><th>CLAVE</th><th>NOMBRE</th><th>INST.</th><th>GRUPO</th><th>ESTADO</th><th></th></tr></thead>
+      <tbody id="tablaClaves"></tbody>
+    </table>
+    <div style="font-size:11px;font-weight:bold;color:#ff6b1a;margin-top:18px;margin-bottom:6px;font-family:'Share Tech Mono',monospace;">NUEVA LICENCIA</div>
+    <div class="admin-nueva">
+      <input id="newNombre" type="text" placeholder="Nombre alumno" maxlength="30" oninput="previewClave()">
+      <input id="newInst"   type="text" placeholder="Inst. (ej: UNR)" maxlength="10" oninput="this.value=this.value.toUpperCase();previewClave()">
+      <input id="newGrupo"  type="text" placeholder="Grupo (ej: DEST1)" maxlength="8" oninput="this.value=this.value.toUpperCase();previewClave()">
+      <input id="newNum"    type="number" placeholder="N°" min="1" max="999" style="width:70px" oninput="previewClave()">
+      <button class="btn-admin-add" onclick="agregarClave()">+ AGREGAR</button>
+    </div>
+    <div id="previewClave" style="font-size:11px;color:#ffaa44;margin-top:6px;font-family:'Share Tech Mono',monospace;min-height:16px;"></div>
+    <div id="adminMsg"    style="font-size:11px;margin-top:6px;min-height:16px;font-family:'Share Tech Mono',monospace;"></div>
+    <div style="margin-top:14px;padding:10px 14px;background:rgba(255,107,26,0.07);border:1px solid #1e2d3d;border-radius:6px;font-size:10px;color:#5a7080;line-height:1.8;font-family:'Share Tech Mono',monospace;">
+      NOTA: Las claves nuevas se guardan en este navegador. Para distribuirlas usa "EXPORTAR".
+    </div>
+    <button onclick="exportarClaves()" style="margin-top:10px;padding:7px 16px;background:#1e2d3d;color:#c8d8e8;border:1px solid #2e3d4d;border-radius:6px;cursor:pointer;font-size:11px;font-family:'Share Tech Mono',monospace;">
+      📤 EXPORTAR LISTA
+    </button>
+  </div>
+</div>
+
+<!-- ══ MODAL ACCESO ADMIN ══ -->
+<div id="modalAdminAcceso">
+  <div class="inner">
+    <div style="font-size:28px;margin-bottom:8px;">🛡</div>
+    <div style="font-family:'Orbitron',monospace;font-size:13px;color:#ff6b1a;margin-bottom:4px;letter-spacing:2px;">ACCESO ADMIN</div>
+    <div style="font-family:'Share Tech Mono',monospace;font-size:10px;color:#5a7080;margin-bottom:16px;letter-spacing:1px;">INGRESA TU CLAVE DE ADMINISTRADOR</div>
+    <input id="inputAdminAcceso" type="password"
+      style="width:100%;padding:10px;font-size:13px;background:#0a0c10;border:1px solid #1e2d3d;color:#c8d8e8;border-radius:6px;text-align:center;outline:none;letter-spacing:4px;font-family:'Share Tech Mono',monospace;"
+      placeholder="••••••••••••"
+      onkeydown="if(event.key==='Enter')verificarAdmin()"
+      onfocus="this.style.borderColor='#ff6b1a'"
+      onblur="this.style.borderColor='#1e2d3d'">
+    <div id="errorAdmin" style="font-family:'Share Tech Mono',monospace;color:#f44336;font-size:11px;min-height:18px;margin:8px 0;"></div>
+    <div style="display:flex;gap:8px;justify-content:center;">
+      <button onclick="cerrarModalAdmin()" style="padding:8px 18px;border:1px solid #1e2d3d;background:#0a0c10;color:#c8d8e8;border-radius:6px;cursor:pointer;font-family:'Share Tech Mono',monospace;font-size:11px;">CANCELAR</button>
+      <button onclick="verificarAdmin()"   style="padding:8px 18px;background:#ff6b1a;color:#0a0c10;border:none;border-radius:6px;cursor:pointer;font-family:'Orbitron',monospace;font-size:11px;font-weight:bold;">ENTRAR</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+<header>
+  <h1>⚗ DESTILACION MULTICOMPONENTE CRUDOS DIVERSOS</h1>
+  <p>SIMULADOR DESTILACIONES CRUDOS — REGIONES DEL MUNDO
+    <span id="badgeLicencia"></span>
+    <button id="btnCerrarSesion" onclick="cerrarSesion()">⏏ CERRAR SESION</button>
+  </p>
+</header>
+
+<div class="status-bar">
+  <div class="dot-pulse"></div>
+  <span id="status-text">SIMULACIÓN ACTIVA — Convergencia OK</span>
+</div>
+
+<div class="metrics-row">
+  <div class="metric-box"><div class="metric-val" id="m-stages">28</div><div class="metric-lbl">ETAPAS TEÓRICAS</div></div>
+  <div class="metric-box"><div class="metric-val" style="color:var(--teal)" id="m-reflux">2.4</div><div class="metric-lbl">REFLUJO R/D</div></div>
+  <div class="metric-box"><div class="metric-val" style="color:var(--green)" id="m-recovery">87%</div><div class="metric-lbl">RECUPERACIÓN</div></div>
+  <div class="metric-box"><div class="metric-val" style="color:var(--yellow)" id="m-duty">142</div><div class="metric-lbl">CARGA TÉRMICA MW</div></div>
+  <div class="metric-box"><div class="metric-val" style="color:var(--red)" id="m-cost">$4.2k</div><div class="metric-lbl">COSTO ENERG./h</div></div>
+</div>
+
+<div class="main-layout">
+
+<!-- ════ LEFT: CONTROLS ════ -->
+<div>
+  <div class="panel">
+    <div class="ptitle">ALIMENTACIÓN</div>
+    <div class="ctrl"><div class="clabel">Flujo Crudo <span id="v-feed">100</span> m³/h</div><input type="range" id="feed" min="40" max="250" value="100" oninput="update()"></div>
+    <div class="ctrl">
+      <div class="clabel">T° Alimentación <span id="v-tfeed">355</span> °C
+        <span style="font-size:10px;color:var(--teal)" id="v-q-label">(q = 0.85)</span>
+      </div>
+      <input type="range" id="tfeed" min="280" max="400" value="355" oninput="update()">
+      <div style="font-size:10px;color:var(--dim);font-family:Share Tech Mono;margin-top:3px" id="v-qstate">Mezcla liq-vap (flash parcial)</div>
+    </div>
+    <div class="ctrl"><div class="clabel">T° Rehervidor <span id="v-treb">390</span> °C</div><input type="range" id="treb" min="340" max="430" value="390" oninput="update()"></div>
+    <div class="ctrl"><div class="clabel">Presión <span id="v-pres">1.2</span> atm</div><input type="range" id="pres" min="10" max="30" value="12" oninput="update()"></div>
+    <div class="ctrl">
+      <div class="clabel" style="margin-bottom:6px">Tipo de Crudo</div>
+      <select id="crude-type" onchange="update()" style="font-size:12px">
+        <optgroup label="── ARGENTINA (Vaca Muerta) ──">
+          <option value="vm_light">VM Liviano — API 50° (dulce)</option>
+          <option value="vm_med" selected>VM Medio — API 46° (dulce) ★</option>
+          <option value="vm_heavy">VM Pesado — API 38°</option>
+          <option value="mix_med">Mezcla VM + Medanito — API 40°</option>
+          <option value="mix_heavy">Mezcla VM + Santa Cruz — API 36°</option>
+          <option value="condensate">Condensado VM — API 58°</option>
+        </optgroup>
+        <optgroup label="── EMIRATOS / DUBAI ──">
+          <option value="dubai">Dubai Crude — API 31° (agrio) ★</option>
+          <option value="murban">Murban / Abu Dhabi — API 40° (semi-dulce) ★</option>
+        </optgroup>
+        <optgroup label="── IRÁN ──">
+          <option value="iranian_light">Iraní Liviano (ILC) — API 34° (agrio)</option>
+          <option value="iranian_heavy">Iraní Pesado (IHC) — API 28° (agrio)</option>
+        </optgroup>
+        <optgroup label="── VENEZUELA ──">
+          <option value="merey">Merey 16 — API 16° (pesado agrio)</option>
+          <option value="boscan">Boscan — API 11° (extra pesado)</option>
+        </optgroup>
+        <optgroup label="── MÉXICO (PEMEX) ──">
+          <option value="maya">Maya — API 22° (pesado agrio) ★</option>
+          <option value="olmeca">Olmeca — API 39° (liviano)</option>
+        </optgroup>
+        <optgroup label="── TEXAS / USA ──">
+          <option value="wti">WTI Permian — API 40° (dulce) ★</option>
+          <option value="eagle_ford">Eagle Ford Shale — API 47° (muy dulce)</option>
+        </optgroup>
+      </select>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <!-- Crude info badge -->
+    <div id="crude-info" style="background:rgba(33,150,243,.06);border:1px solid rgba(33,150,243,.2);border-radius:5px;padding:7px 10px;margin-bottom:10px;font-family:Share Tech Mono;font-size:10px;line-height:1.6;color:var(--dim)">
+      <span id="crude-region" style="color:var(--teal)">Argentina — Vaca Muerta</span>
+      &nbsp;|&nbsp; S: <span id="crude-sulfur" style="color:var(--accent2)">0.08%</span>
+      &nbsp;|&nbsp; <span id="crude-note" style="color:var(--dim);font-size:9px">Grado de referencia Vaca Muerta</span>
+    </div>
+
+    <div class="ptitle">OPERACIÓN</div>
+    <div class="ctrl"><div class="clabel">Reflujo (R/D) <span id="v-ref">2.4</span></div><input type="range" id="ref" min="10" max="80" value="24" oninput="update()"></div>
+    <div class="ctrl"><div class="clabel">Temp. Tope <span id="v-top">120</span> °C</div><input type="range" id="top" min="60" max="200" value="120" oninput="update()"></div>
+    <div class="ctrl"><div class="clabel">Vapor Stripping <span id="v-steam">4.0</span> %</div><input type="range" id="steam" min="10" max="80" value="40" oninput="update()"></div>
+    <div class="ctrl"><div class="clabel">Eficiencia Platos <span id="v-eff">75</span> %</div><input type="range" id="eff" min="40" max="95" value="75" oninput="update()"></div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="ptitle">ESPECIFICACIONES</div>
+    <div class="ctrl"><div class="clabel">Pureza Nafta <span id="v-pnaf">92</span> %</div><input type="range" id="pnaf" min="75" max="99" value="92" oninput="update()"></div>
+    <div class="ctrl"><div class="clabel">Pureza Queroseno <span id="v-pker">90</span> %</div><input type="range" id="pker" min="75" max="99" value="90" oninput="update()"></div>
+    <div class="ctrl"><div class="clabel">Pureza Gasoil <span id="v-pgo">88</span> %</div><input type="range" id="pgo" min="75" max="99" value="88" oninput="update()"></div>
+    <div class="ctrl"><div class="clabel">Precio Energía <span id="v-eprice">28</span> USD/MWh</div><input type="range" id="eprice" min="10" max="80" value="28" oninput="update()"></div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="ptitle">ETAPAS TEÓRICAS</div>
+    <div id="stages-display"></div>
+  </div>
+
+  <div class="panel" style="margin-top:12px">
+    <div class="ptitle">BALANCE DE MASA</div>
+    <div class="bal-grid">
+      <div class="bal-k">Alimentación:</div><div class="bal-v" id="bal-feed">100.0 m³/h</div>
+      <div class="bal-k">Total salidas:</div><div class="bal-v" id="bal-dist">100.0 m³/h</div>
+      <div class="bal-k">Error cierre:</div><div class="bal-v" id="bal-err">0.00%</div>
+      <div class="bal-k">API crudo:</div><div class="bal-v" id="bal-api">46°</div>
+      <div class="bal-k">Parámetro q:</div><div class="bal-v" id="bal-q">0.85</div>
+      <div class="bal-k">Frac. vaporiz.:</div><div class="bal-v" id="bal-vf">15%</div>
+      <div class="bal-k">T° alimentación:</div><div class="bal-v" id="bal-tfeed">355°C</div>
+      <div class="bal-k">T° rehervidor:</div><div class="bal-v" id="bal-treb">390°C</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ CENTER: TOWER ════ -->
+<div>
+  <svg id="tower-svg" viewBox="0 0 310 780" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block;filter:drop-shadow(0 0 22px rgba(255,107,26,.1))">
+    <defs>
+      <linearGradient id="tGrad" x1="0" x2="1" y1="0" y2="0">
+        <stop offset="0%" stop-color="#13202e"/><stop offset="50%" stop-color="#1c2f42"/><stop offset="100%" stop-color="#13202e"/>
+      </linearGradient>
+      <linearGradient id="tempLG" x1="0" x2="0" y1="1" y2="0">
+        <stop offset="0%" stop-color="#f44336"/><stop offset="35%" stop-color="#ff6b1a"/>
+        <stop offset="65%" stop-color="#ffc107"/><stop offset="100%" stop-color="#2196f3"/>
+      </linearGradient>
+    </defs>
+    <rect width="310" height="780" fill="#0a0c10"/>
+    <!-- Temp strip -->
+    <rect x="74" y="65" width="7" height="620" rx="3" fill="url(#tempLG)" opacity=".55"/>
+    <!-- Tower body -->
+    <rect x="83" y="65" width="128" height="620" rx="7" fill="url(#tGrad)" opacity=".9"/>
+    <rect x="83" y="65" width="128" height="620" rx="7" fill="none" stroke="#2a4060" stroke-width="2.5"/>
+    <rect x="86" y="65" width="7" height="620" rx="3" fill="rgba(255,255,255,.04)"/>
+    <!-- Condenser -->
+    <ellipse cx="147" cy="67" rx="64" ry="17" fill="#111d2a" stroke="#2196f3" stroke-width="1.8"/>
+    <text x="147" y="71" text-anchor="middle" fill="#2196f3" font-family="Share Tech Mono" font-size="8" letter-spacing="1">CONDENSADOR</text>
+    <line x1="133" y1="54" x2="133" y2="45" stroke="#2196f3" stroke-width="1.2" stroke-dasharray="2,2" opacity=".6"/>
+    <line x1="147" y1="52" x2="147" y2="43" stroke="#2196f3" stroke-width="1.2" stroke-dasharray="2,2" opacity=".6"/>
+    <line x1="161" y1="54" x2="161" y2="45" stroke="#2196f3" stroke-width="1.2" stroke-dasharray="2,2" opacity=".6"/>
+    <text x="105" y="40" fill="#4dd0e1" font-family="Share Tech Mono" font-size="8">H₂O REFRIG.</text>
+    <!-- Reboiler -->
+    <ellipse cx="147" cy="683" rx="64" ry="20" fill="#111d2a" stroke="#ff6b1a" stroke-width="1.8"/>
+    <text x="147" y="684" text-anchor="middle" fill="#ff6b1a" font-family="Share Tech Mono" font-size="8" letter-spacing="1">REHERVIDOR</text>
+    <text x="147" y="696" text-anchor="middle" fill="#ff9933" font-family="Share Tech Mono" font-size="8" id="reb-temp-lbl">390°C</text>
+    <!-- Trays -->
+    <g opacity=".85">
+      <line x1="85" y1="138" x2="209" y2="138" stroke="#2a4060" stroke-width="1.8"/>
+      <rect x="85" y="131" width="124" height="6" fill="rgba(255,153,51,.13)" rx="1"/>
+      <circle cx="101" cy="136" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+      <circle cx="120" cy="136" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+      <circle cx="139" cy="136" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+      <circle cx="158" cy="136" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+      <circle cx="177" cy="136" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+      <circle cx="195" cy="136" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+
+      <line x1="85" y1="218" x2="209" y2="218" stroke="#2a4060" stroke-width="1.8"/>
+      <rect x="85" y="211" width="124" height="6" fill="rgba(255,153,51,.16)" rx="1"/>
+      <circle cx="101" cy="216" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+      <circle cx="123" cy="216" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+      <circle cx="145" cy="216" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+      <circle cx="167" cy="216" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+      <circle cx="194" cy="216" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+
+      <line x1="85" y1="298" x2="209" y2="298" stroke="#2a4060" stroke-width="1.8"/>
+      <rect x="85" y="290" width="124" height="7" fill="rgba(255,153,51,.19)" rx="1"/>
+      <circle cx="101" cy="295" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+      <circle cx="125" cy="295" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+      <circle cx="148" cy="295" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+      <circle cx="170" cy="295" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+      <circle cx="194" cy="295" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+
+      <line x1="85" y1="378" x2="209" y2="378" stroke="#2a4060" stroke-width="1.8"/>
+      <rect x="85" y="369" width="124" height="8" fill="rgba(255,153,51,.22)" rx="1"/>
+      <circle cx="101" cy="375" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+      <circle cx="125" cy="375" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+      <circle cx="148" cy="375" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+      <circle cx="170" cy="375" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+      <circle cx="193" cy="375" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+
+      <line x1="85" y1="460" x2="209" y2="460" stroke="#2a4060" stroke-width="1.8"/>
+      <rect x="85" y="451" width="124" height="8" fill="rgba(255,153,51,.26)" rx="1"/>
+      <circle cx="101" cy="457" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+      <circle cx="125" cy="457" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+      <circle cx="148" cy="457" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+      <circle cx="170" cy="457" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+      <circle cx="193" cy="457" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+
+      <line x1="85" y1="545" x2="209" y2="545" stroke="#2a4060" stroke-width="1.8"/>
+      <rect x="85" y="536" width="124" height="9" fill="rgba(255,153,51,.29)" rx="1"/>
+      <circle cx="101" cy="542" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+      <circle cx="125" cy="542" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+      <circle cx="148" cy="542" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+      <circle cx="170" cy="542" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+      <circle cx="193" cy="542" r="3.5" fill="none" stroke="#3a5570" stroke-width="1.2"/>
+    </g>
+    <!-- Stage numbers -->
+    <g fill="#243040" font-family="Share Tech Mono" font-size="8">
+      <text x="88" y="133">1</text><text x="88" y="213">5</text>
+      <text x="88" y="293">10</text><text x="88" y="373">16</text>
+      <text x="88" y="455">22</text><text x="88" y="540">27</text>
+    </g>
+    <!-- Temp ticks -->
+    <g text-anchor="end" font-family="Share Tech Mono" font-size="8">
+      <text x="70" y="72"  fill="#2196f3" id="t-top-lbl">120°C</text>
+      <text x="70" y="195" fill="#4fc3f7">200°C</text>
+      <text x="70" y="320" fill="#ffc107">290°C</text>
+      <text x="70" y="445" fill="#ff9800">350°C</text>
+      <text x="70" y="570" fill="#ff5722">380°C</text>
+      <text x="70" y="682" fill="#f44336" id="t-bot-lbl">400°C</text>
+    </g>
+    <!-- Internal flow lines -->
+    <line x1="118" y1="600" x2="118" y2="100" stroke="#2196f3" stroke-width=".8" stroke-dasharray="4,7" opacity=".2"/>
+    <line x1="135" y1="620" x2="135" y2="80"  stroke="#2196f3" stroke-width=".8" stroke-dasharray="4,7" opacity=".17"/>
+    <line x1="163" y1="610" x2="163" y2="90"  stroke="#2196f3" stroke-width=".8" stroke-dasharray="4,7" opacity=".2"/>
+    <line x1="127" y1="85" x2="127" y2="650" stroke="#ff9933" stroke-width=".8" stroke-dasharray="3,8" opacity=".17"/>
+    <line x1="153" y1="90" x2="153" y2="660" stroke="#ff9933" stroke-width=".8" stroke-dasharray="3,8" opacity=".13"/>
+    <!-- Animated vapor -->
+    <circle class="vp" cx="113" cy="570" r="2.5" fill="#2196f3" opacity=".75" style="animation-delay:0s"/>
+    <circle class="vp" cx="133" cy="600" r="2"   fill="#00bcd4" opacity=".65" style="animation-delay:.35s"/>
+    <circle class="vp" cx="156" cy="555" r="2.5" fill="#2196f3" opacity=".7"  style="animation-delay:.7s"/>
+    <circle class="vp" cx="176" cy="590" r="2"   fill="#00bcd4" opacity=".6"  style="animation-delay:1.05s"/>
+    <circle class="vp" cx="120" cy="470" r="2.5" fill="#2196f3" opacity=".7"  style="animation-delay:.2s"/>
+    <circle class="vp" cx="160" cy="440" r="2"   fill="#00bcd4" opacity=".65" style="animation-delay:.9s"/>
+    <circle class="vp" cx="138" cy="370" r="2.5" fill="#2196f3" opacity=".7"  style="animation-delay:.5s"/>
+    <circle class="vp" cx="156" cy="290" r="2"   fill="#00bcd4" opacity=".6"  style="animation-delay:1.1s"/>
+    <circle class="vp" cx="116" cy="220" r="2.5" fill="#2196f3" opacity=".7"  style="animation-delay:.4s"/>
+    <circle class="vp" cx="173" cy="200" r="2"   fill="#00bcd4" opacity=".55" style="animation-delay:.8s"/>
+    <!-- Animated liquid -->
+    <circle class="lp" cx="126" cy="120" r="2.5" fill="#ff9933" opacity=".8"  style="animation-delay:0s"/>
+    <circle class="lp" cx="146" cy="145" r="2"   fill="#ffaa44" opacity=".7"  style="animation-delay:.5s"/>
+    <circle class="lp" cx="166" cy="128" r="2.5" fill="#ff9933" opacity=".75" style="animation-delay:1s"/>
+    <circle class="lp" cx="133" cy="240" r="2"   fill="#ffaa44" opacity=".65" style="animation-delay:.3s"/>
+    <circle class="lp" cx="158" cy="310" r="2.5" fill="#ff9933" opacity=".7"  style="animation-delay:.8s"/>
+    <circle class="lp" cx="140" cy="420" r="2"   fill="#ffaa44" opacity=".7"  style="animation-delay:1.3s"/>
+    <circle class="lp" cx="163" cy="490" r="2.5" fill="#ff9933" opacity=".65" style="animation-delay:.6s"/>
+    <!-- Feed -->
+    <line x1="15" y1="425" x2="83" y2="425" stroke="#ff6b1a" stroke-width="2.5" id="feed-line"/>
+    <polygon points="76,419 88,425 76,431" fill="#ff6b1a"/>
+    <rect x="83" y="410" width="128" height="28" fill="rgba(255,107,26,.07)" rx="0"/>
+    <text x="147" y="427" text-anchor="middle" fill="rgba(255,107,26,.35)" font-family="Share Tech Mono" font-size="7" letter-spacing="1">FLASH ZONE</text>
+    <text x="3" y="417" fill="#ff6b1a" font-family="Share Tech Mono" font-size="8">CRUDO</text>
+    <text x="3" y="428" fill="#ff9933" font-family="Share Tech Mono" font-size="8" id="feed-label">100 m³/h</text>
+    <text x="3" y="439" fill="#ffaa44" font-family="Share Tech Mono" font-size="7" id="feed-temp-lbl">355°C  q=0.85</text>
+    <!-- Steam -->
+    <line x1="15" y1="655" x2="83" y2="655" stroke="#b0bec5" stroke-width="1.8" stroke-dasharray="4,3"/>
+    <polygon points="76,649 88,655 76,661" fill="#b0bec5"/>
+    <text x="3" y="650" fill="#b0bec5" font-family="Share Tech Mono" font-size="7">VAP.</text>
+    <text x="3" y="663" fill="#b0bec5" font-family="Share Tech Mono" font-size="7">STR.</text>
+    <!-- Side draws (right) -->
+    <line x1="211" y1="82"  x2="298" y2="82"  stroke="#00e5ff" stroke-width="2.2"/>
+    <polygon points="211,76 198,82 211,88" fill="#00e5ff"/>
+    <text x="214" y="76" fill="#00e5ff" font-family="Share Tech Mono" font-size="8">NAFTA</text>
+    <text x="214" y="93" fill="#4dd0e1" font-family="Share Tech Mono" font-size="8" id="qty-nafta">18.2 m³/h</text>
+
+    <line x1="211" y1="170" x2="298" y2="170" stroke="#a5d6a7" stroke-width="2.2"/>
+    <polygon points="211,164 198,170 211,176" fill="#a5d6a7"/>
+    <text x="214" y="164" fill="#a5d6a7" font-family="Share Tech Mono" font-size="8">QUEROSENO</text>
+    <text x="214" y="180" fill="#81c784" font-family="Share Tech Mono" font-size="8" id="qty-ker">8.4 m³/h</text>
+
+    <line x1="211" y1="258" x2="298" y2="258" stroke="#fff176" stroke-width="2.2"/>
+    <polygon points="211,252 198,258 211,264" fill="#fff176"/>
+    <text x="214" y="252" fill="#fff176" font-family="Share Tech Mono" font-size="8">GASOIL LIV.</text>
+    <text x="214" y="268" fill="#f9a825" font-family="Share Tech Mono" font-size="8" id="qty-lgo">12.1 m³/h</text>
+
+    <line x1="211" y1="345" x2="298" y2="345" stroke="#ffb74d" stroke-width="2.2"/>
+    <polygon points="211,339 198,345 211,351" fill="#ffb74d"/>
+    <text x="214" y="339" fill="#ffb74d" font-family="Share Tech Mono" font-size="8">GASOIL PES.</text>
+    <text x="214" y="355" fill="#ff9800" font-family="Share Tech Mono" font-size="8" id="qty-hgo">15.3 m³/h</text>
+
+    <line x1="211" y1="497" x2="298" y2="497" stroke="#ef9a9a" stroke-width="2.2"/>
+    <polygon points="211,491 198,497 211,503" fill="#ef9a9a"/>
+    <text x="214" y="491" fill="#ef9a9a" font-family="Share Tech Mono" font-size="8">FUEL OIL</text>
+    <text x="214" y="507" fill="#e57373" font-family="Share Tech Mono" font-size="8" id="qty-fo">11.8 m³/h</text>
+
+    <line x1="147" y1="703" x2="147" y2="748" stroke="#8d6e63" stroke-width="2.5"/>
+    <polygon points="141,745 147,760 153,745" fill="#8d6e63"/>
+    <text x="155" y="740" fill="#8d6e63" font-family="Share Tech Mono" font-size="8">ASFALTO</text>
+    <text x="155" y="752" fill="#795548" font-family="Share Tech Mono" font-size="8" id="qty-asp">6.2 m³/h</text>
+
+    <!-- Reflux return -->
+    <line x1="244" y1="82" x2="244" y2="60" stroke="#00e5ff" stroke-width="1.2" stroke-dasharray="3,3" opacity=".6"/>
+    <line x1="211" y1="60" x2="244" y2="60" stroke="#00e5ff" stroke-width="1.2" stroke-dasharray="3,3" opacity=".6"/>
+    <text x="213" y="56" fill="#4dd0e1" font-family="Share Tech Mono" font-size="7" opacity=".7">REFLUJO</text>
+
+    <!-- Animated draws -->
+    <circle class="fp" cx="234" cy="82"  r="2.5" fill="#00e5ff" style="animation-delay:0s"/>
+    <circle class="fp" cx="234" cy="170" r="2.5" fill="#a5d6a7" style="animation-delay:.45s"/>
+    <circle class="fp" cx="234" cy="258" r="2.5" fill="#fff176" style="animation-delay:.9s"/>
+    <circle class="fp" cx="234" cy="345" r="2.5" fill="#ffb74d" style="animation-delay:1.35s"/>
+    <circle class="fp" cx="234" cy="497" r="2.5" fill="#ef9a9a" style="animation-delay:1.8s"/>
+
+    <line x1="83" y1="665" x2="211" y2="95" stroke="rgba(33,150,243,.06)" stroke-width="1.2" stroke-dasharray="5,5"/>
+  </svg>
+
+  <!-- Temp profile chart -->
+  <div class="panel" style="margin-top:12px">
+    <div class="ptitle">PERFIL DE TEMPERATURA</div>
+    <div class="temp-row" id="temp-chart"></div>
+    <div style="display:flex;justify-content:space-between;margin-top:3px;">
+      <span style="font-size:10px;color:var(--dim);font-family:Share Tech Mono" id="tc-bot">FONDO 400°C</span>
+      <span style="font-size:10px;color:var(--dim);font-family:Share Tech Mono" id="tc-top">TOPE 120°C</span>
+    </div>
+  </div>
+</div>
+
+<!-- ════ RIGHT: RESULTS ════ -->
+<div>
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('cuts')">CORTES</button>
+    <button class="tab" onclick="showTab('mct')">McCABE-THIELE</button>
+    <button class="tab" onclick="showTab('murph')">MURPHREE</button>
+    <button class="tab" onclick="showTab('energy')">ENERGÍA</button>
+  </div>
+
+  <!-- CORTES -->
+  <div id="tab-cuts" class="tab-content active">
+    <div class="panel">
+      <div class="ptitle">CORTES DE DESTILACIÓN</div>
+      <div class="cut-card">
+        <div class="cut-head"><div class="cut-name"><div class="cut-dot" style="background:#90caf9"></div><span style="color:#90caf9">GAS / LPG</span></div><div class="cut-range">IBP — 30°C</div></div>
+        <div class="bar-bg"><div class="bar-fill" id="bar-gas" style="background:#90caf9;width:3%"></div></div>
+        <div class="cut-stats"><div class="cstat">Flujo: <span id="f-gas">3.1</span> m³/h</div><div class="cstat">Yield: <span id="y-gas">3.1</span>%</div></div>
+      </div>
+      <div class="cut-card">
+        <div class="cut-head"><div class="cut-name"><div class="cut-dot" style="background:#00e5ff"></div><span style="color:#00e5ff">NAFTA</span></div><div class="cut-range">30 — 180°C</div></div>
+        <div class="bar-bg"><div class="bar-fill" id="bar-nafta" style="background:#00e5ff;width:18%"></div></div>
+        <div class="cut-stats">
+          <div class="cstat">Flujo: <span id="f-nafta">18.2</span> m³/h</div><div class="cstat">Yield: <span id="y-nafta">18.2</span>%</div>
+          <div class="cstat">Etapas: <span id="s-nafta">8</span></div><div class="cstat">Pureza: <span id="p-nafta">92</span>%</div>
+        </div>
+      </div>
+      <div class="cut-card">
+        <div class="cut-head"><div class="cut-name"><div class="cut-dot" style="background:#a5d6a7"></div><span style="color:#a5d6a7">QUEROSENO / JET</span></div><div class="cut-range">180 — 250°C</div></div>
+        <div class="bar-bg"><div class="bar-fill" id="bar-ker" style="background:#a5d6a7;width:8%"></div></div>
+        <div class="cut-stats">
+          <div class="cstat">Flujo: <span id="f-ker">8.4</span> m³/h</div><div class="cstat">Yield: <span id="y-ker">8.4</span>%</div>
+          <div class="cstat">Etapas: <span id="s-ker">6</span></div><div class="cstat">Pureza: <span id="p-ker">90</span>%</div>
+        </div>
+      </div>
+      <div class="cut-card">
+        <div class="cut-head"><div class="cut-name"><div class="cut-dot" style="background:#fff176"></div><span style="color:#fff176">GASOIL LIVIANO</span></div><div class="cut-range">250 — 320°C</div></div>
+        <div class="bar-bg"><div class="bar-fill" id="bar-lgo" style="background:#fff176;width:12%"></div></div>
+        <div class="cut-stats">
+          <div class="cstat">Flujo: <span id="f-lgo">12.1</span> m³/h</div><div class="cstat">Yield: <span id="y-lgo">12.1</span>%</div>
+          <div class="cstat">Etapas: <span id="s-lgo">5</span></div><div class="cstat">Pureza: <span id="p-lgo">88</span>%</div>
+        </div>
+      </div>
+      <div class="cut-card">
+        <div class="cut-head"><div class="cut-name"><div class="cut-dot" style="background:#ffb74d"></div><span style="color:#ffb74d">GASOIL PESADO</span></div><div class="cut-range">320 — 370°C</div></div>
+        <div class="bar-bg"><div class="bar-fill" id="bar-hgo" style="background:#ffb74d;width:15%"></div></div>
+        <div class="cut-stats">
+          <div class="cstat">Flujo: <span id="f-hgo">15.3</span> m³/h</div><div class="cstat">Yield: <span id="y-hgo">15.3</span>%</div>
+          <div class="cstat">Etapas: <span id="s-hgo">4</span></div><div class="cstat">Pureza: <span id="p-hgo">85</span>%</div>
+        </div>
+      </div>
+      <div class="cut-card">
+        <div class="cut-head"><div class="cut-name"><div class="cut-dot" style="background:#ef9a9a"></div><span style="color:#ef9a9a">FUEL OIL</span></div><div class="cut-range">370 — 500°C</div></div>
+        <div class="bar-bg"><div class="bar-fill" id="bar-fo" style="background:#ef9a9a;width:12%"></div></div>
+        <div class="cut-stats"><div class="cstat">Flujo: <span id="f-fo">11.8</span> m³/h</div><div class="cstat">Yield: <span id="y-fo">11.8</span>%</div></div>
+      </div>
+      <div class="cut-card">
+        <div class="cut-head"><div class="cut-name"><div class="cut-dot" style="background:#8d6e63"></div><span style="color:#8d6e63">ASFALTO / RESIDUO</span></div><div class="cut-range">&gt; 500°C</div></div>
+        <div class="bar-bg"><div class="bar-fill" id="bar-asp" style="background:#8d6e63;width:6%"></div></div>
+        <div class="cut-stats"><div class="cstat">Flujo: <span id="f-asp">6.2</span> m³/h</div><div class="cstat">Yield: <span id="y-asp">6.2</span>%</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- McCABE-THIELE -->
+  <div id="tab-mct" class="tab-content">
+    <div class="panel">
+      <div class="ptitle">DIAGRAMAS McCABE-THIELE — 4 SECCIONES</div>
+      <p style="font-size:11px;color:var(--dim);font-family:Share Tech Mono;line-height:1.6;margin-bottom:10px">
+        Cada diagrama escalonado entre el par de componentes clave de cada sección. 
+        Pseudo-curva de Murphree activa cuando E_MV &lt; 1. Clic en "CALCULAR" o usar el botón global.
+      </p>
+
+      <!-- Sub-tabs for 4 sections -->
+      <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px" id="mct-subtabs">
+        <button class="tab active" onclick="showMctTab(0)" id="mct-st-0" style="font-size:10px;padding:5px 10px">NAFTA/QUER.</button>
+        <button class="tab" onclick="showMctTab(1)" id="mct-st-1" style="font-size:10px;padding:5px 10px">QUER./GL</button>
+        <button class="tab" onclick="showMctTab(2)" id="mct-st-2" style="font-size:10px;padding:5px 10px">GL/GP</button>
+        <button class="tab" onclick="showMctTab(3)" id="mct-st-3" style="font-size:10px;padding:5px 10px">GP/FO</button>
+        <button onclick="calcMCT()" style="padding:5px 14px;background:var(--accent);border:none;border-radius:5px;color:#000;font-family:Share Tech Mono;font-size:10px;cursor:pointer;font-weight:700;margin-left:auto">▶ CALCULAR</button>
+      </div>
+
+      <!-- 4 diagram panes -->
+      <div id="mct-pane-0" style="display:block">
+        <div style="font-size:11px;color:var(--accent2);font-family:Share Tech Mono;margin-bottom:6px">
+          SECCIÓN 1 — Nafta / Queroseno &nbsp;|&nbsp; α = <span id="mct-alpha-0">3.50</span>
+        </div>
+        <canvas id="mct-canvas-0" height="300" style="width:100%;background:#0a0c10;border:1px solid var(--border);border-radius:5px"></canvas>
+        <div id="mct-res-0" style="margin-top:8px;font-family:Share Tech Mono;font-size:11px;color:var(--dim);line-height:1.7;background:var(--bg);padding:8px;border-radius:5px;border:1px solid var(--border)">— presionar CALCULAR —</div>
+      </div>
+      <div id="mct-pane-1" style="display:none">
+        <div style="font-size:11px;color:var(--accent2);font-family:Share Tech Mono;margin-bottom:6px">
+          SECCIÓN 2 — Queroseno / Gasoil Liviano &nbsp;|&nbsp; α = <span id="mct-alpha-1">2.20</span>
+        </div>
+        <canvas id="mct-canvas-1" height="300" style="width:100%;background:#0a0c10;border:1px solid var(--border);border-radius:5px"></canvas>
+        <div id="mct-res-1" style="margin-top:8px;font-family:Share Tech Mono;font-size:11px;color:var(--dim);line-height:1.7;background:var(--bg);padding:8px;border-radius:5px;border:1px solid var(--border)">— presionar CALCULAR —</div>
+      </div>
+      <div id="mct-pane-2" style="display:none">
+        <div style="font-size:11px;color:var(--accent2);font-family:Share Tech Mono;margin-bottom:6px">
+          SECCIÓN 3 — Gasoil Liviano / Gasoil Pesado &nbsp;|&nbsp; α = <span id="mct-alpha-2">1.80</span>
+        </div>
+        <canvas id="mct-canvas-2" height="300" style="width:100%;background:#0a0c10;border:1px solid var(--border);border-radius:5px"></canvas>
+        <div id="mct-res-2" style="margin-top:8px;font-family:Share Tech Mono;font-size:11px;color:var(--dim);line-height:1.7;background:var(--bg);padding:8px;border-radius:5px;border:1px solid var(--border)">— presionar CALCULAR —</div>
+      </div>
+      <div id="mct-pane-3" style="display:none">
+        <div style="font-size:11px;color:var(--accent2);font-family:Share Tech Mono;margin-bottom:6px">
+          SECCIÓN 4 — Gasoil Pesado / Fuel Oil &nbsp;|&nbsp; α = <span id="mct-alpha-3">1.40</span>
+        </div>
+        <canvas id="mct-canvas-3" height="300" style="width:100%;background:#0a0c10;border:1px solid var(--border);border-radius:5px"></canvas>
+        <div id="mct-res-3" style="margin-top:8px;font-family:Share Tech Mono;font-size:11px;color:var(--dim);line-height:1.7;background:var(--bg);padding:8px;border-radius:5px;border:1px solid var(--border)">— presionar CALCULAR —</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MURPHREE -->
+  <div id="tab-murph" class="tab-content">
+    <div class="panel">
+      <div class="ptitle">EFICIENCIA DE MURPHREE POR SECCIÓN</div>
+      <p style="font-size:11px;color:var(--dim);margin-bottom:12px;font-family:Share Tech Mono;line-height:1.6">
+        E<sub>MV</sub> = (y<sub>n</sub> – y<sub>n+1</sub>) / (y*<sub>n</sub> – y<sub>n+1</sub>)&nbsp;&nbsp;
+        Etapas reales = N<sub>teórico</sub> / E<sub>MV</sub>
+      </p>
+      <table class="eff-table">
+        <thead>
+          <tr><th>SECCIÓN</th><th>E_MV VAPOR</th><th>E_ML LÍQ.</th><th>ETAPAS REALES</th><th>E_O (O'Connell)</th></tr>
+        </thead>
+        <tbody id="murph-tbody"></tbody>
+      </table>
+      <div style="margin-top:16px">
+        <div class="ptitle" style="border:none;padding:0;margin-bottom:8px">CORRELACIÓN DE O'CONNELL  E_O = 51 – 32.5·log(μ·α)</div>
+        <div id="oconnell-display"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ENERGÍA -->
+  <div id="tab-energy" class="tab-content">
+    <div class="panel">
+      <div class="ptitle">COSTEO ENERGÉTICO</div>
+      <div class="energy-grid" id="energy-grid"></div>
+      <div style="margin-top:14px"><div class="ptitle" style="border:none;padding:0;margin-bottom:8px">DESGLOSE DE CONSUMO (MW)</div>
+        <canvas id="energy-canvas" width="500" height="160" style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:5px"></canvas>
+      </div>
+      <div style="margin-top:14px"><div class="ptitle" style="border:none;padding:0;margin-bottom:8px">SENSIBILIDAD R/D vs COSTO (USD/h)</div>
+        <canvas id="sens-canvas" width="500" height="140" style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:5px"></canvas>
+      </div>
+      <div style="margin-top:12px;font-family:Share Tech Mono;font-size:12px" id="energy-summary"></div>
+    </div>
+  </div>
+
+</div><!-- right -->
+</div><!-- main -->
+</div><!-- wrap -->
+
+<script>
+const CRUDES={
+  // ── VACA MUERTA (Argentina) ────────────────────────────────────────────────
+  // Fuente: datos técnicos YPF / IAPG, Cuenca Neuquina
+  vm_light:   {api:50, gas:.042, nafta:.242, ker:.092, lgo:.132, hgo:.138, fo:.098, asp:.028,
+               region:'Argentina', sulfur:0.05, note:'Shale condensado, muy rico en livianos'},
+  vm_med:     {api:46, gas:.031, nafta:.182, ker:.084, lgo:.121, hgo:.153, fo:.118, asp:.062,
+               region:'Argentina', sulfur:0.08, note:'Grado de referencia Vaca Muerta'},
+  vm_heavy:   {api:38, gas:.015, nafta:.118, ker:.068, lgo:.098, hgo:.148, fo:.182, asp:.112,
+               region:'Argentina', sulfur:0.12, note:'Fracción pesada, más residuo'},
+  mix_med:    {api:40, gas:.022, nafta:.145, ker:.075, lgo:.110, hgo:.155, fo:.162, asp:.090,
+               region:'Argentina', sulfur:0.10, note:'Mezcla VM + Medanito API 40°'},
+  mix_heavy:  {api:36, gas:.012, nafta:.098, ker:.060, lgo:.090, hgo:.145, fo:.210, asp:.148,
+               region:'Argentina', sulfur:0.14, note:'Mezcla VM + Santa Cruz API 36°'},
+  condensate: {api:58, gas:.082, nafta:.312, ker:.110, lgo:.148, hgo:.118, fo:.058, asp:.010,
+               region:'Argentina', sulfur:0.03, note:'Condensado VM, mínimo residuo'},
+
+  // ── EMIRATOS ÁRABES / DUBAI (Golfo Pérsico) ───────────────────────────────
+  // Dubai: API 31°, 2.0% S — referencia benchmark Golfo para Asia (Platts/S&P)
+  // TBP típica: nafta 16%, ker 11%, LGO 13%, HGO 18%, FO 22%, residuo 15%
+  dubai:      {api:31, gas:.010, nafta:.160, ker:.108, lgo:.128, hgo:.178, fo:.218, asp:.148,
+               region:'Emiratos/Omán', sulfur:2.0, note:'Benchmark Golfo Pérsico–Asia. Medio-pesado, agrio'},
+  // Murban (Abu Dhabi / ADNOC): API 40.5°, 0.78% S — liviano parafínico
+  // Asay ADNOC/TotalEnergies publicado: nafta 22%, ker 14%, LGO 16%, HGO 20%, FO 14%, res 9%
+  murban:     {api:40, gas:.025, nafta:.218, ker:.138, lgo:.158, hgo:.198, fo:.142, asp:.090,
+               region:'Abu Dhabi — UAE', sulfur:0.78, note:'ADNOC onshore. Liviano parafínico, alto rendimiento destilados'},
+
+  // ── IRÁN ──────────────────────────────────────────────────────────────────
+  // Iraní Liviano (ILC): API 33-34°, 1.35% S — Kharg Island
+  // Bibliografía NIOC: nafta 19%, ker 13%, LGO 16%, HGO 19%, FO 20%, res 10%
+  iranian_light:{api:34, gas:.018, nafta:.188, ker:.128, lgo:.158, hgo:.188, fo:.198, asp:.102,
+                 region:'Irán', sulfur:1.35, note:'Iranian Light Crude (ILC). Kharg Island. Medio, agrio'},
+  // Iraní Pesado (IHC): API 28-29°, 1.7% S — alto residuo, bajo gasoil liviano
+  // NIOC assay típico: nafta 15%, ker 10%, LGO 12%, HGO 18%, FO 24%, res 17%
+  iranian_heavy:{api:28, gas:.010, nafta:.148, ker:.098, lgo:.118, hgo:.178, fo:.238, asp:.168,
+                 region:'Irán', sulfur:1.70, note:'Iranian Heavy Crude (IHC). Alto residuo. Requiere unidades de conversión'},
+
+  // ── VENEZUELA ─────────────────────────────────────────────────────────────
+  // Merey 16: API 16°, 2.3% S — crudo pesado de exportación venezolano (mezcla Zuata+Hamaca)
+  // PDVSA TBP: nafta 8%, ker 7%, LGO 10%, HGO 15%, FO 28%, res 28%
+  merey:      {api:16, gas:.005, nafta:.078, ker:.068, lgo:.098, hgo:.148, fo:.278, asp:.278,
+               region:'Venezuela', sulfur:2.30, note:'Merey 16 — exportación venezolana. Pesado agrio, refinería compleja'},
+  // Boscan: API 10-11°, 5.5% S — extra pesado, Lago de Maracaibo
+  // Casi todo residuo: nafta 3%, ker 4%, LGO 6%, HGO 10%, FO 30%, res 45%
+  boscan:     {api:11, gas:.002, nafta:.032, ker:.038, lgo:.058, hgo:.098, fo:.298, asp:.448,
+               region:'Venezuela — Zulia', sulfur:5.50, note:'Boscan extra pesado, Lago Maracaibo. Requiere upgrading'},
+
+  // ── MÉXICO ────────────────────────────────────────────────────────────────
+  // Maya: API 21-22°, 3.4% S — pesado agrio, Campeche (PEMEX benchmark)
+  // Assay PEMEX: nafta 11%, ker 9%, LGO 11%, HGO 16%, FO 26%, res 23%
+  maya:       {api:22, gas:.007, nafta:.108, ker:.088, lgo:.108, hgo:.158, fo:.258, asp:.228,
+               region:'México — Campeche', sulfur:3.40, note:'Maya (PEMEX). Pesado agrio. Benchmark exportación mexicana'},
+  // Olmeca: API 38-39°, 0.8% S — liviano-dulce, Dos Bocas, Tabasco
+  // Assay PEMEX: nafta 23%, ker 14%, LGO 17%, HGO 20%, FO 15%, res 7%
+  olmeca:     {api:39, gas:.024, nafta:.228, ker:.138, lgo:.168, hgo:.198, fo:.148, asp:.072,
+               region:'México — Tabasco', sulfur:0.80, note:'Olmeca (PEMEX). Liviano, buena nafta, apto lubricantes'},
+
+  // ── ESTADOS UNIDOS — TEXAS ────────────────────────────────────────────────
+  // WTI (West Texas Intermediate): API 39.6°, 0.24% S — benchmark USA, Cushing OK / Permian
+  // EIA/SPR assay: nafta 24%, ker 14%, LGO 17%, HGO 19%, FO 14%, res 7%
+  wti:        {api:40, gas:.028, nafta:.238, ker:.138, lgo:.168, hgo:.188, fo:.142, asp:.068,
+               region:'Texas / Permian Basin — USA', sulfur:0.24, note:'WTI — benchmark USA. Liviano dulce, alto rendimiento nafta y gasoil'},
+  // Eagle Ford (TX): API 45-50°, 0.1% S — shale oil muy liviano, similar a VM Liviano
+  // SPE/EIA: nafta 30%, ker 15%, LGO 18%, HGO 16%, FO 10%, res 4%
+  eagle_ford: {api:47, gas:.048, nafta:.298, ker:.148, lgo:.178, hgo:.158, fo:.098, asp:.038,
+               region:'Texas — Eagle Ford Shale', sulfur:0.10, note:'Eagle Ford shale oil. Muy liviano dulce, alto condensado y nafta'}
+};
+const SECTIONS=[
+  {name:'Nafta/Queroseno',  alpha:3.5, mu:.25, color:'#00e5ff'},
+  {name:'Queroseno/GL',     alpha:2.2, mu:.45, color:'#a5d6a7'},
+  {name:'Gasoil Liv./Pes.', alpha:1.8, mu:.90, color:'#fff176'},
+  {name:'Gasoil Pes./FO',   alpha:1.4, mu:2.2, color:'#ffb74d'},
+  {name:'FO/Agotamiento',   alpha:1.15,mu:8.5, color:'#ef9a9a'}
+];
+
+// ─── Fenske Nmin + Gilliland correlation ────────────────────────────────────
+// Returns THEORETICAL stages for a binary key pair
+function calcStages(purity, alpha, ref, Rm) {
+  // Fenske Nmin (total reflux)
+  const Nmin = Math.log((purity / (1 - purity)) * ((1 - 0.02) / 0.02)) / Math.log(alpha);
+  // Gilliland
+  const Ruse = Math.max(ref, Rm * 1.05);
+  const X = Math.max(0.001, Math.min(0.98, (Ruse - Rm) / (Ruse + 1)));
+  const Y = 1 - Math.exp(((1 + 54.4 * X) / (11 + 117.2 * X)) * (X - 1) / Math.sqrt(X));
+  const N = (Nmin + Y) / (1 - Y);
+  return Math.max(2, Math.round(N));
+}
+
+// O'Connell overall tray efficiency
+function oconnell(mu, alpha) {
+  return Math.max(20, Math.min(88, 51 - 32.5 * Math.log10(mu * alpha)));
+}
+
+let ST = {};
+
+function update() {
+  const feed    = +document.getElementById('feed').value;
+  const tfeed   = +document.getElementById('tfeed').value;   // T° alimentación al flash zone
+  const treb    = +document.getElementById('treb').value;    // T° rehervidor
+  const pres    = +document.getElementById('pres').value / 10;
+  const ref     = +document.getElementById('ref').value / 10;
+  const top     = +document.getElementById('top').value;     // T° condensador
+  const steam   = +document.getElementById('steam').value / 10;
+  const pnaf    = +document.getElementById('pnaf').value / 100;
+  const pker    = +document.getElementById('pker').value / 100;
+  const pgo     = +document.getElementById('pgo').value / 100;
+  const effBase = +document.getElementById('eff').value / 100;
+  const eprice  = +document.getElementById('eprice').value;
+  const ctype   = document.getElementById('crude-type').value;
+
+  document.getElementById('v-feed').textContent    = feed;
+  document.getElementById('v-tfeed').textContent   = tfeed;
+  document.getElementById('v-treb').textContent    = treb;
+  document.getElementById('v-pres').textContent    = pres.toFixed(1);
+  document.getElementById('v-ref').textContent     = ref.toFixed(1);
+  document.getElementById('v-top').textContent     = top;
+  document.getElementById('v-steam').textContent   = steam.toFixed(1);
+  document.getElementById('v-pnaf').textContent    = Math.round(pnaf * 100);
+  document.getElementById('v-pker').textContent    = Math.round(pker * 100);
+  document.getElementById('v-pgo').textContent     = Math.round(pgo * 100);
+  document.getElementById('v-eff').textContent     = Math.round(effBase * 100);
+  document.getElementById('v-eprice').textContent  = eprice;
+
+  const crude = CRUDES[ctype];
+
+  // Update crude info badge
+  const regionEl = document.getElementById('crude-region');
+  const sulfurEl = document.getElementById('crude-sulfur');
+  const noteEl   = document.getElementById('crude-note');
+  if (regionEl) regionEl.textContent = crude.region || '—';
+  if (sulfurEl) sulfurEl.textContent = (crude.sulfur != null ? crude.sulfur.toFixed(2) : '—') + '% S';
+  if (noteEl)   noteEl.textContent   = crude.note   || '';
+
+  // ── Condition factors ──────────────────────────────────────────────────────
+  // T_feed = temperatura de entrada de la alimentación al flash zone (luego del horno)
+  // T_reb  = temperatura del rehervidor (fondo de columna)
+  // Tf uses T_reb for heat duty and bottom-section effects
+  const Tf  = (treb - 340) / 90;           // rehervidor factor 0..1
+  const Pf  = (pres - 1.0) / 2.0;         // pressure factor
+  const Sf  = steam / 6;                   // stripping factor  0..~1.3
+  const Rf  = Math.min(ref / 3, 1.5);      // reflux factor
+
+  // ── PARÁMETRO q (fracción de alimentación que es líquido) ─────────────────
+  // q = 1   → alimentación líquido saturado (bubble point)
+  // q = 0   → alimentación vapor saturado   (dew point)
+  // 0<q<1  → mezcla líquido-vapor (flash parcial)
+  // q > 1   → líquido subenfriado
+  // q < 0   → vapor sobrecalentado
+  //
+  // Para crudo VM: T_burbuja ≈ 340°C, T_rocío ≈ 380°C (rango flash)
+  // Si T_feed < 340 → líquido subenfriado → q > 1
+  // Si T_feed > 380 → vapor sobrecalentado → q < 0
+  const T_bubble = 340;  // °C punto burbuja típico VM
+  const T_dew    = 380;  // °C punto rocío típico VM
+  let q;
+  if (tfeed <= T_bubble) {
+    // Subenfriado: q = 1 + Cp_liq*(T_bubble - T_feed)/lambda_vap
+    // Cp_liq ≈ 2.5 kJ/kg°C, lambda ≈ 250 kJ/kg → ratio ≈ 0.01/°C
+    q = 1 + 0.010 * (T_bubble - tfeed);
+  } else if (tfeed >= T_dew) {
+    // Sobrecalentado: q = 0 - Cp_vap*(T_feed - T_dew)/lambda_vap ≈ -0.008/°C
+    q = 0 - 0.008 * (tfeed - T_dew);
+  } else {
+    // Flash parcial: fracción líquida varía linealmente entre T_burbuja y T_rocío
+    q = 1 - (tfeed - T_bubble) / (T_dew - T_bubble);
+  }
+  q = Math.round(q * 1000) / 1000;  // 3 decimales
+  const vf = Math.max(0, Math.min(1, 1 - q));  // fracción vaporizada
+
+  // Estado textual de q
+  let qState;
+  if      (q > 1.02)  qState = 'Líquido subenfriado (q>' + q.toFixed(2) + ')';
+  else if (q > 0.98)  qState = 'Líquido saturado — burbuja (q≈1)';
+  else if (q > 0.02)  qState = 'Mezcla liq-vap — flash parcial (q=' + q.toFixed(2) + ')';
+  else if (q > -0.02) qState = 'Vapor saturado — rocío (q≈0)';
+  else                qState = 'Vapor sobrecalentado (q=' + q.toFixed(2) + ')';
+
+  // ── q effect on stages ────────────────────────────────────────────────────
+  // q affects where the q-line intersects the operating lines:
+  //   q > 1 (sub-cooled):    q-line slopes left  → more rectification stages, fewer stripping
+  //   q = 1 (sat. liquid):   q-line vertical
+  //   0<q<1 (partial flash): q-line has positive slope > 1
+  //   q = 0 (sat. vapor):    q-line horizontal
+  //   q < 0 (superheated):   q-line has negative slope
+  //
+  // Effect on minimum reflux (Underwood):
+  //   Higher q → lower Rm (feed provides more liquid to rectification → easier)
+  //   Lower q (more vapor in feed) → higher Rm in rectification, but lower in stripping
+  //
+  // Simplified: rectification stages scale with (1 + 0.3*(q-1))
+  //             stripping stages scale with     (1 + 0.3*(1-q))
+  // This means: cold feed (q>1) → more rect stages, fewer strip stages
+  //             hot feed (q<1)  → fewer rect stages, more strip stages
+  const qRectFactor  = Math.max(0.6, 1 + 0.35 * (q - 1));   // rect section multiplier
+  const qStripFactor = Math.max(0.6, 1 + 0.35 * (1 - q));   // strip section multiplier
+
+  // Also: more vaporized feed → lighter fractions more available for rectification
+  const Tf_feed = (tfeed - 280) / 120;  // feed temp factor for flows (0..1)
+
+  // ── TEMPERATURA DE TOPE (top) effect ──────────────────────────────────────
+  // top is condenser temperature. Base = 120°C.
+  // Higher top → condenser less cold → more heavy components leave overhead →
+  //   nafta fraction WIDENS (heavier cut endpoint) → fNaf increases
+  //   queroseno SHRINKS (its lower boiling range now goes with nafta) → fKer decreases
+  //   purity of nafta effectively drops (contaminated with heavier) → more stages needed in rectification
+  // Lower top → colder condenser → sharper cut, nafta purer but less volume
+  const topBase = 120;
+  const Ttop = (top - topBase) / 80;   // −0.75 (cold) to +1.0 (hot), base=0
+
+  // Nafta: higher top means more material leaving overhead (heavier cut point)
+  const topNafBoost   = 1 + 0.25 * Ttop;          // +25% at top=200°C
+  // Queroseno: loses lower-boiling portion to nafta when top rises
+  const topKerPenalty = 1 - 0.20 * Math.max(0, Ttop);  // shrinks when top hot
+  // Gas: slightly more gas at very high top (more light material condensed less)
+  const topGasBoost   = 1 + 0.08 * Ttop;
+
+  // ── VAPOR DE STRIPPING effect ──────────────────────────────────────────────
+  // Steam strips light components from liquid in stripping section →
+  //   gasoil pesado and fuel oil vaporise upward, increasing their recovery
+  //   asphalt/residue DECREASES (more of it stripped up)
+  //   queroseno and LGO get a small boost from stripping equivalents
+  //   steam also acts as ~2-3 equivalent stages in stripping section
+  const steamStages = Math.round(steam * 0.8);  // each % steam ≈ 0.8 equivalent stages
+
+  // ── FLOWS ─────────────────────────────────────────────────────────────────
+  // T_feed affects how much of each fraction is available for separation
+  // Higher T_feed → more vaporisation at flash zone → lighter fractions more available
+  // T_reb (Tf) affects bottom section separation and heavy fractions
+  const fGas = feed * crude.gas
+    * (1 + 0.15*Tf_feed - 0.04*Pf + 0.04*Rf)
+    * topGasBoost;
+
+  const fNaf = feed * crude.nafta
+    * (0.80 + 0.20*(pnaf/0.92))
+    * (1 + 0.12*Tf_feed - 0.03*Pf + 0.05*Rf)
+    * topNafBoost;
+
+  // Queroseno: high T_feed brings more into vapor phase at flash → better recovery
+  const fKer = feed * crude.ker
+    * (0.80 + 0.20*(pker/0.90))
+    * (1 + 0.08*Tf_feed + 0.06*Sf + 0.03*Rf)
+    * topKerPenalty;
+
+  const fLgo = feed * crude.lgo
+    * (0.80 + 0.20*(pgo/0.88))
+    * (1 + 0.08*Tf_feed + 0.08*Sf + 0.03*Rf);
+
+  // Heavy fractions: primarily driven by T_reb
+  const fHgo = feed * crude.hgo
+    * (0.85 + 0.15*Tf)
+    * (1 + 0.12*Sf + 0.02*Rf);
+
+  const fFo = feed * crude.fo
+    * (0.88 + 0.12*Tf)
+    * (1 + 0.10*Sf - 0.02*Rf);
+
+  // Asphalt: T_reb and steam strip it upward
+  const fAsp = feed * crude.asp
+    * (1 - 0.14*Tf)
+    * Math.max(0.15, 1 - 0.22*Sf);
+
+  const totalOut = fGas + fNaf + fKer + fLgo + fHgo + fFo + fAsp;
+
+  // ── THEORETICAL STAGES ────────────────────────────────────────────────────
+  // q affects minimum reflux and stage distribution between sections:
+  //   Cold feed (q>1): more liquid from feed → Rm drops in rectification,
+  //                    MORE rectification stages, FEWER stripping stages
+  //   Hot feed (q<1):  vapor in feed replaces rectification vapor →
+  //                    Rm rises in rectification, FEWER rect stages, MORE strip stages
+  //
+  // Top temp: harder separation when T_top is high (cuts overlap)
+  const topStagePenalty = 1 + 0.15 * Math.max(0, Ttop);
+
+  // Rm adjusted by q: higher q lowers Rm in rectification section
+  const Rm_naf = (1.0 + 1.8 * (1 - pnaf)) * topStagePenalty * Math.max(0.7, 1 - 0.15*(q-1));
+  const Rm_ker = (1.1 + 2.0 * (1 - pker)) * topStagePenalty * Math.max(0.7, 1 - 0.15*(q-1));
+  const Rm_lgo =  1.2 + 2.2 * (1 - pgo);
+  const Rm_hgo =  1.4;
+
+  // Theoretical stages — apply q factor to section distribution
+  const sNaf_th = Math.max(2, Math.round(calcStages(pnaf, 3.5, ref, Rm_naf) * qRectFactor));
+  const sKer_th = Math.max(2, Math.round(calcStages(pker, 2.2, ref, Rm_ker) * qRectFactor));
+  const sLgo_th = Math.max(2, Math.round(calcStages(pgo,  1.8, ref, Rm_lgo) * qRectFactor));
+  // Stripping section: q>1 reduces, q<1 increases; steam also reduces
+  const sHgo_th = Math.max(2, Math.round((calcStages(0.85, 1.4, ref * 0.7, Rm_hgo) - steamStages) * qStripFactor));
+  const sFo_th  = Math.max(1, Math.round((3 - Math.floor(steamStages * 0.5)) * qStripFactor));
+
+  // ── REAL STAGES (N_real = N_theoretical / E_MV) ───────────────────────────
+  // THIS is what efficiency affects: more efficient plates → fewer REAL plates needed
+  // Theoretical stages do NOT change with efficiency — they're fixed by thermodynamics
+  // Only real (actual physical) plates change
+  const sNaf_r = Math.ceil(sNaf_th / (effBase * 1.00));
+  const sKer_r = Math.ceil(sKer_th / (effBase * 0.95));
+  const sLgo_r = Math.ceil(sLgo_th / (effBase * 0.90));
+  const sHgo_r = Math.ceil(sHgo_th / (effBase * 0.85));
+  const sFo_r  = Math.ceil(sFo_th  / (effBase * 0.80));
+
+  // Metric display: show REAL stages (what you actually install)
+  const totalStagesReal = sNaf_r + sKer_r + sLgo_r + sHgo_r + sFo_r;
+  const totalStagesTh   = sNaf_th + sKer_th + sLgo_th + sHgo_th + sFo_th;
+
+  const Qreb   = feed * 0.44 * (treb / 100) * pres * 0.92;
+  const Qcond  = Qreb * (ref + 1) / ref * 0.88;
+  const Qtotal = Qreb + Qcond * 0.3;
+  const costH  = Qtotal * eprice;
+
+  // Recovery: reflux, feed temp, steam all help; high top temp hurts purity slightly
+  const recovery = Math.min(99, 58 + ref*6 + (treb-340)/8 + steam*2.5 - Pf*5
+                                + (effBase-0.5)*10 - Math.max(0, Ttop)*8);
+
+  // ── DOM updates ───────────────────────────────────────────────────────────
+  document.getElementById('m-stages').textContent    = totalStagesReal + ' (' + totalStagesTh + ' teór.)';
+  document.getElementById('m-reflux').textContent    = ref.toFixed(1);
+  document.getElementById('m-recovery').textContent  = Math.round(recovery) + '%';
+  document.getElementById('m-duty').textContent      = Qreb.toFixed(0);
+  document.getElementById('m-cost').textContent      = '$' + (costH / 1000).toFixed(1) + 'k';
+
+  const cuts = [['gas',fGas],['nafta',fNaf],['ker',fKer],['lgo',fLgo],['hgo',fHgo],['fo',fFo],['asp',fAsp]];
+  cuts.forEach(([id, v]) => {
+    const eb = document.getElementById('bar-' + id); if (eb) eb.style.width = (v / totalOut * 100).toFixed(1) + '%';
+    const ef = document.getElementById('f-' + id);   if (ef) ef.textContent = v.toFixed(1);
+    const ey = document.getElementById('y-' + id);   if (ey) ey.textContent = (v / feed * 100).toFixed(1);
+  });
+
+  // Stage display in cut cards shows theoretical + real
+  document.getElementById('s-nafta').textContent = sNaf_th + '→' + sNaf_r;
+  document.getElementById('s-ker').textContent   = sKer_th + '→' + sKer_r;
+  document.getElementById('s-lgo').textContent   = sLgo_th + '→' + sLgo_r;
+  document.getElementById('s-hgo').textContent   = sHgo_th + '→' + sHgo_r;
+  document.getElementById('p-nafta').textContent = Math.round(pnaf * 100);
+  document.getElementById('p-ker').textContent   = Math.round(pker * 100);
+  document.getElementById('p-lgo').textContent   = Math.round(pgo  * 100);
+  document.getElementById('p-hgo').textContent   = '85';
+
+  // q-related displays
+  document.getElementById('v-q-label').textContent  = '(q = ' + q.toFixed(3) + ')';
+  document.getElementById('v-qstate').textContent   = qState;
+  document.getElementById('bal-q').textContent      = q.toFixed(3);
+  document.getElementById('bal-vf').textContent     = (vf * 100).toFixed(1) + '%';
+  document.getElementById('bal-tfeed').textContent  = tfeed + '°C';
+  document.getElementById('bal-treb').textContent   = treb + '°C';
+  document.getElementById('feed-temp-lbl').textContent = tfeed + '°C  q=' + q.toFixed(2);
+  document.getElementById('reb-temp-lbl').textContent  = treb + '°C';
+
+  document.getElementById('feed-label').textContent = feed + ' m³/h';
+  document.getElementById('qty-nafta').textContent  = fNaf.toFixed(1) + ' m³/h';
+  document.getElementById('qty-ker').textContent    = fKer.toFixed(1) + ' m³/h';
+  document.getElementById('qty-lgo').textContent    = fLgo.toFixed(1) + ' m³/h';
+  document.getElementById('qty-hgo').textContent    = fHgo.toFixed(1) + ' m³/h';
+  document.getElementById('qty-fo').textContent     = fFo.toFixed(1)  + ' m³/h';
+  document.getElementById('qty-asp').textContent    = fAsp.toFixed(1) + ' m³/h';
+  document.getElementById('t-top-lbl').textContent  = top + '°C';
+  document.getElementById('t-bot-lbl').textContent  = treb + '°C';
+  document.getElementById('tc-bot').textContent     = 'FONDO ' + treb + '°C';
+  document.getElementById('tc-top').textContent     = 'TOPE '  + top + '°C';
+
+  document.getElementById('bal-feed').textContent = feed.toFixed(1) + ' m³/h';
+  document.getElementById('bal-dist').textContent = totalOut.toFixed(1) + ' m³/h';
+  document.getElementById('bal-err').textContent  = (Math.abs(totalOut - feed) / feed * 100).toFixed(2) + '%';
+  document.getElementById('bal-api').textContent  = crude.api + '°';
+
+  // Feed line thickness scales with flow
+  const fl = document.getElementById('feed-line');
+  if (fl) fl.setAttribute('stroke-width', (1.5 + feed / 80).toFixed(1));
+
+  // Stages diagram: show both theoretical and real (real = th / efficiency)
+  const sd = document.getElementById('stages-display');
+  sd.innerHTML = '';
+  [
+    {name:'Rectif. Nafta', th:sNaf_th, r:sNaf_r, c:'#00e5ff'},
+    {name:'Queroseno',     th:sKer_th, r:sKer_r, c:'#a5d6a7'},
+    {name:'Gasoil Liv.',   th:sLgo_th, r:sLgo_r, c:'#fff176'},
+    {name:'Gasoil Pes.',   th:sHgo_th, r:sHgo_r, c:'#ffb74d'},
+    {name:'Agotamiento',   th:sFo_th,  r:sFo_r,  c:'#ef9a9a'}
+  ].forEach(sec => {
+    // Show real stages as filled blocks, theoretical as outline blocks
+    const blocksReal  = Array.from({length: Math.min(sec.r,  18)}, () =>
+      `<div class="sblock on" style="background:${sec.c};box-shadow:0 0 3px ${sec.c}"></div>`).join('');
+    const blocksTh = sec.th < sec.r
+      ? '' // shouldn't happen
+      : Array.from({length: Math.min(sec.th, 18) - Math.min(sec.r, 18)}, () =>
+          `<div class="sblock" style="border:1px solid ${sec.c};opacity:.35"></div>`).join('');
+    sd.innerHTML += `<div class="stage-row">
+      <div class="slabel" style="color:${sec.c}">${sec.name}</div>
+      <div class="sblocks">${blocksReal}${blocksTh}</div>
+      <div class="snum" style="font-size:11px">
+        <span style="color:${sec.c}">${sec.r}</span><span style="color:var(--dim);font-size:9px"> /${sec.th}</span>
+      </div>
+    </div>`;
+  });
+  // Small legend under stages
+  sd.innerHTML += `<div style="margin-top:6px;font-family:Share Tech Mono;font-size:10px;color:var(--dim);display:flex;gap:12px">
+    <span><span style="display:inline-block;width:10px;height:10px;background:var(--accent);border-radius:2px;margin-right:3px;vertical-align:middle"></span>Reales</span>
+    <span><span style="display:inline-block;width:10px;height:10px;border:1px solid var(--dim);border-radius:2px;margin-right:3px;vertical-align:middle;opacity:.5"></span>Teóricas</span>
+  </div>`;
+
+  // Temperature profile chart
+  const tc = document.getElementById('temp-chart');
+  tc.innerHTML = '';
+  for (let i = 0; i < 22; i++) {
+    const T = treb - (treb - top) * Math.pow(i / 21, 0.68);
+    const h = Math.round((T - top) / (treb - top) * 40 + 4);
+    const r = Math.round(255 * (T - top) / (treb - top)), b = 255 - r;
+    const d = document.createElement('div');
+    d.className = 'tbar';
+    d.style.cssText = `height:${h}px;background:rgb(${r},${Math.round(r * .35)},${b});`;
+    tc.appendChild(d);
+  }
+
+  ST = {feed, tfeed, treb, q, vf, pres, ref, top, steam, pnaf, pker, pgo, effBase, eprice, crude,
+        sNaf:sNaf_th, sKer:sKer_th, sLgo:sLgo_th, sHgo:sHgo_th,
+        totalStages:totalStagesReal, totalStagesTh,
+        Qreb, Qcond, Qtotal, costH, totalOut,
+        fGas, fNaf, fKer, fLgo, fHgo, fFo, fAsp};
+
+  const activeTab = document.querySelector('.tab.active')?.getAttribute('onclick')?.match(/'(\w+)'/)?.[1];
+  if (activeTab === 'mct')    calcMCT();
+  if (activeTab === 'murph')  drawMurphree();
+  if (activeTab === 'energy') drawEnergy();
+}
+
+
+// ═══════════════════════════════════════════════════════════════════════
+// McCABE-THIELE  —  4 secciones, algoritmo idéntico a la calculadora de referencia
+// Pseudo-curva de Murphree, escalonado correcto, Chart.js
+// ═══════════════════════════════════════════════════════════════════════
+
+const mctCharts = [null, null, null, null];   // Chart instances
+
+// Volatilidades relativas por sección (pares clave)
+const MCT_SECTIONS = [
+  { label:'Nafta / Queroseno',        alpha:3.50, xF:0.42, xD_base:0.92, xB_base:0.08, color:'#00e5ff' },
+  { label:'Queroseno / Gasoil Lív.',  alpha:2.20, xF:0.38, xD_base:0.90, xB_base:0.06, color:'#a5d6a7' },
+  { label:'Gasoil Lív. / Gas. Pes.',  alpha:1.80, xF:0.35, xD_base:0.88, xB_base:0.05, color:'#fff176' },
+  { label:'Gasoil Pes. / Fuel Oil',   alpha:1.40, xF:0.30, xD_base:0.85, xB_base:0.04, color:'#ffb74d' },
+];
+
+function showMctTab(idx) {
+  [0,1,2,3].forEach(i => {
+    document.getElementById('mct-pane-'+i).style.display = (i===idx) ? 'block' : 'none';
+    const btn = document.getElementById('mct-st-'+i);
+    if(btn) { btn.classList.toggle('active', i===idx); }
+  });
+}
+
+// Equilibrium y* = alpha*x / (1+(alpha-1)*x)
+function mctYeq(x, alpha) {
+  return alpha * x / (1 + (alpha - 1) * x);
+}
+// Inverse: x* from y
+function mctXeq(y, alpha) {
+  return y / (alpha - (alpha - 1) * y);
+}
+
+// Build pseudo-equilibrium curve (Murphree)
+// y_n = EMV*(y*_n - y_op) + y_op   where y_op is on the operating line at x
+function buildPseudoCurve(alpha, mR, bR, mS, bS, xOp, EMV) {
+  const pts = [];
+  for (let x = 0; x <= 1; x += 0.002) {
+    const yStar = mctYeq(x, alpha);
+    const yOp   = x >= xOp ? mR*x + bR : mS*x + bS;
+    const yMV   = EMV * (yStar - yOp) + yOp;
+    pts.push({ x, yStar, yOp, yMV: Math.max(0, Math.min(1, yMV)) });
+  }
+  return pts;
+}
+
+// Interpolate x from pseudo-curve given y
+function xFromPseudo(yTarget, pseudoCurve, alpha) {
+  for (let i = 0; i < pseudoCurve.length - 1; i++) {
+    const p1 = pseudoCurve[i], p2 = pseudoCurve[i+1];
+    if (yTarget >= p1.yMV && yTarget <= p2.yMV) {
+      const t = (yTarget - p1.yMV) / (p2.yMV - p1.yMV);
+      return p1.x + t * (p2.x - p1.x);
+    }
+  }
+  return mctXeq(yTarget, alpha); // fallback
+}
+
+// Pinch: intersection of q-line and equilibrium curve
+function calcMCTPinch(xF, q, alpha) {
+  if (q === 1) return { xP: xF, yP: mctYeq(xF, alpha) };
+  let xp = xF;
+  for (let i = 0; i < 100; i++) {
+    const ye  = mctYeq(xp, alpha);
+    const yq  = (q / (q - 1)) * xp - xF / (q - 1);
+    const f   = ye - yq;
+    const dx  = 1e-7;
+    const dye = (mctYeq(xp + dx, alpha) - ye) / dx;
+    const dyq = q / (q - 1);
+    const df  = dye - dyq;
+    if (Math.abs(df) < 1e-14) break;
+    xp -= f / df;
+    if (Math.abs(f) < 1e-9) break;
+  }
+  return { xP: xp, yP: mctYeq(xp, alpha) };
+}
+
+function calcMCT() {
+  if (!ST || !ST.ref) return;
+
+  const q    = ST.q   != null ? ST.q   : 1.0;
+  const EMV  = ST.effBase != null ? ST.effBase : 0.75;
+  const R    = ST.ref;
+
+  // xD per section taken from current purity settings; xB fixed small (bottoms of each section)
+  const xDs  = [ST.pnaf, ST.pker, ST.pgo, 0.85];
+  const xBs  = [0.06,    0.05,   0.04,   0.03 ];
+  // xF: proportional to crude composition midpoint per section
+  const xFs  = [0.42,    0.38,   0.35,   0.30 ];
+
+  MCT_SECTIONS.forEach((sec, idx) => {
+    const alpha = sec.alpha;
+    const xD    = Math.max(0.5, Math.min(0.99, xDs[idx]));
+    const xB    = xBs[idx];
+    const xF    = xFs[idx];
+
+    // Rectifying operating line: y = mR*x + bR, through (xD, xD)
+    const mR = R / (R + 1);
+    const bR = xD / (R + 1);
+
+    // Pinch (intersection q-line ∩ equilibrium)
+    const { xP, yP } = calcMCTPinch(xF, q, alpha);
+
+    // Intersection of q-line and rectifying line → operating point (xOp, yOp)
+    let xOp, yOp;
+    if (Math.abs(q - 1) < 0.001) {
+      xOp = xF; yOp = mR * xF + bR;
+    } else {
+      const mq = q / (q - 1), bq = -xF / (q - 1);
+      xOp = (bq - bR) / (mR - mq);
+      yOp = mR * xOp + bR;
+    }
+    xOp = Math.max(xB + 0.01, Math.min(xD - 0.01, xOp));
+    yOp = mR * xOp + bR;
+
+    // Stripping operating line through (xB, xB) and (xOp, yOp)
+    const mS = (yOp - xB) / (xOp - xB);
+    const bS = xB - mS * xB;
+
+    // Rmin from pinch
+    const mRmin = (yP - xD) / (xP - xD);
+    const Rmin  = mRmin / (1 - mRmin);
+
+    // Pseudo-curve
+    const pseudoCurve = buildPseudoCurve(alpha, mR, bR, mS, bS, xOp, EMV);
+    const useMurphree = EMV < 0.9999;
+
+    // ── Staircase (identical logic to reference calculator) ──
+    const etapas = [];
+    let x = xD, y = xD, N = 0, Nr = 0, Ns = 0, pF = null;
+
+    while (x > xB && N < 200) {
+      const xe = useMurphree ? xFromPseudo(y, pseudoCurve, alpha) : mctXeq(y, alpha);
+      etapas.push({ x, y }, { x: xe, y });
+      if (xe >= xOp) { y = mR*xe + bR; Nr++; }
+      else           { y = mS*xe + bS; Ns++; if (pF === null) pF = N + 1; }
+      etapas.push({ x: xe, y });
+      x = xe; N++;
+    }
+
+    // Nmin at total reflux
+    let Nmin = 0;
+    { let xc = xD, yc = xD;
+      while (xc > xB + 0.0005 && Nmin < 200) {
+        const xe = mctXeq(yc, alpha); yc = xe; xc = xe; Nmin++;
+        if (xc <= xB) break;
+      }
+    }
+
+    // ── Draw with Chart.js ──
+    const canvasId = 'mct-canvas-' + idx;
+    const cv = document.getElementById(canvasId);
+    if (!cv) return;
+
+    // Equilibrium curve points
+    const eqData = [];
+    for (let xi = 0; xi <= 1; xi += 0.005)
+      eqData.push({ x: xi, y: mctYeq(xi, alpha) });
+
+    // Diagonal
+    const diagData = [{ x:0,y:0 }, { x:1,y:1 }];
+
+    // Rectifying full extent
+    const rectData = [{ x:0, y:bR }, { x:1, y:mR+bR }];
+
+    // Stripping full extent
+    const stripData = [{ x:0, y:bS }, { x:1, y:mS+bS }];
+
+    // q-line
+    const qData = [];
+    if (Math.abs(q - 1) < 0.001) {
+      qData.push({ x:xF, y:0 }, { x:xF, y:1 });
+    } else {
+      const mq = q/(q-1), bq = -xF/(q-1);
+      for (let xi=0; xi<=1; xi+=0.01) qData.push({ x:xi, y:mq*xi+bq });
+    }
+
+    // Pseudo-curve data
+    const pseudoData = pseudoCurve.map(p => ({ x:p.x, y:p.yMV }));
+
+    // Stage number labels (midpoint of each horizontal segment)
+    const labelPts = [];
+    for (let i=0; i<etapas.length-2; i+=3) {
+      const p1=etapas[i], p2=etapas[i+1], p3=etapas[i+2];
+      if(!p1||!p2) continue;
+      const xCenter=(p1.x+p2.x)/2;
+      const yOpVal = xCenter>=xOp ? mR*xCenter+bR : mS*xCenter+bS;
+      labelPts.push({ x:xCenter, y:(p2.y+yOpVal)/2, n:Math.floor(i/3)+1 });
+    }
+
+    if (mctCharts[idx]) mctCharts[idx].destroy();
+
+    const datasets = [
+      { label:'Equilibrio',    data:eqData,   showLine:true, borderColor:'#1565c0', pointRadius:0, borderWidth:2,   datalabels:{display:false} },
+      { label:'Diagonal',      data:diagData, showLine:true, borderColor:'#334455', pointRadius:0, borderDash:[4,4], datalabels:{display:false} },
+      { label:'Rectificación', data:rectData, showLine:true, borderColor:'#2e7d32', pointRadius:0, borderWidth:2,   datalabels:{display:false} },
+      { label:'Agotamiento',   data:stripData,showLine:true, borderColor:'#c62828', pointRadius:0, borderWidth:2,   datalabels:{display:false} },
+      { label:'Línea q',       data:qData,    showLine:true, borderColor:'#e65100', pointRadius:0, borderDash:[6,3], borderWidth:1.5, datalabels:{display:false} },
+      { label:'Etapas',        data:etapas,   showLine:true, borderColor:'#e0e0e0', pointRadius:0, borderWidth:1.5, datalabels:{display:false} },
+      { label:'xD', data:[{x:xD,y:0},{x:xD,y:1}], showLine:true, borderColor:'#555', pointRadius:0, borderDash:[5,5], datalabels:{display:false} },
+      { label:'xB', data:[{x:xB,y:0},{x:xB,y:1}], showLine:true, borderColor:'#555', pointRadius:0, borderDash:[5,5], datalabels:{display:false} },
+      { label:'Pinch', data:[{x:xP,y:yP}], pointRadius:9, backgroundColor:'#00acc1', borderColor:'#006064', showLine:false, datalabels:{display:false} },
+      { label:'N labels', data:labelPts, pointRadius:0, showLine:false,
+        datalabels:{ display:true, formatter:v=>v.n, color:'#ffcc00', font:{size:11,weight:'bold'}, align:'center', anchor:'center' }
+      },
+    ];
+
+    if (useMurphree) {
+      datasets.splice(5, 0, {
+        label: `Pseudo-eq. Murphree (E=${EMV.toFixed(2)})`,
+        data: pseudoData, showLine:true, borderColor:'#ff6d00',
+        borderWidth:2, borderDash:[4,2], pointRadius:0, datalabels:{display:false}
+      });
+    }
+
+    mctCharts[idx] = new Chart(cv, {
+      type: 'scatter',
+      plugins: [ChartDataLabels],
+      data: { datasets },
+      options: {
+        animation: false,
+        plugins: {
+          datalabels: { display: false },
+          legend: {
+            labels: { color:'#8090a0', font:{size:10}, filter: item => item.text !== 'N labels' }
+          }
+        },
+        scales: {
+          x: { type:'linear', min:0, max:1,
+               title:{display:true, text:'x  (fracción molar líquido)', color:'#6080a0'},
+               grid:{color:'#1a2535'}, ticks:{color:'#6080a0'} },
+          y: { min:0, max:1,
+               title:{display:true, text:'y  (fracción molar vapor)', color:'#6080a0'},
+               grid:{color:'#1a2535'}, ticks:{color:'#6080a0'} }
+        },
+        backgroundColor: '#0a0c10',
+      }
+    });
+
+    // Update alpha display
+    const alphaEl = document.getElementById('mct-alpha-'+idx);
+    if (alphaEl) alphaEl.textContent = alpha.toFixed(2);
+
+    // Results summary
+    const resEl = document.getElementById('mct-res-'+idx);
+    if (resEl) {
+      const Rratio = Rmin > 0 ? (R / Rmin).toFixed(3) : '—';
+      resEl.innerHTML =
+        `<span style="color:var(--accent2)">α=${alpha} &nbsp;|&nbsp; R=${R.toFixed(2)} &nbsp;|&nbsp; R<sub>min</sub>=${Rmin.toFixed(3)} &nbsp;|&nbsp; R/R<sub>min</sub>=${Rratio}</span><br>` +
+        `q=${q.toFixed(3)} &nbsp;|&nbsp; xD=${xD.toFixed(3)} &nbsp;|&nbsp; xB=${xB.toFixed(3)} &nbsp;|&nbsp; xF=${xF.toFixed(3)}<br>` +
+        `<span style="color:var(--green)">N etapas (escalón) = <b>${N}</b></span> &nbsp;|&nbsp; ` +
+        `<span style="color:var(--teal)">N<sub>min</sub> (reflujo total) = <b>${Nmin}</b></span> &nbsp;|&nbsp; ` +
+        `Plato alimentación = ${pF || '—'}<br>` +
+        `N reales (÷E_MV=${EMV.toFixed(2)}) = <b style="color:var(--accent)">${Math.ceil(N/EMV)}</b> &nbsp;|&nbsp; ` +
+        `Secc. rect.=${Nr} platos &nbsp;|&nbsp; Secc. agot.=${Ns} platos` +
+        (useMurphree ? `<br><span style="color:#ff6d00">⚠ Escalonado sobre pseudo-curva Murphree (E=${EMV.toFixed(2)})</span>` : '');
+    }
+  }); // end forEach
+}
+
+
+function drawMurphree(){
+  const {effBase,sNaf,sKer,sLgo,sHgo}=ST;
+  const secStages=[sNaf,sKer,sLgo,sHgo,3];
+  const tbody=document.getElementById('murph-tbody');
+  const ocDiv=document.getElementById('oconnell-display');
+  tbody.innerHTML='';
+  let ocHtml='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px">';
+  SECTIONS.forEach((sec,i)=>{
+    const Eo=oconnell(sec.mu,sec.alpha);
+    const Emv=Math.min(95,Eo*effBase/0.75*(1+.05*(sec.alpha-1)));
+    const Eml=Math.min(95,Emv*.98);
+    const real=Math.ceil(secStages[i]/(Emv/100));
+    tbody.innerHTML+=`<tr>
+      <td style="color:${sec.color}">${sec.name}</td>
+      <td><span style="color:${sec.color}">${Emv.toFixed(1)}%</span>
+          <div class="eff-bar-bg"><div class="eff-bar" style="width:${Emv}%;background:${sec.color}"></div></div></td>
+      <td style="color:${sec.color}">${Eml.toFixed(1)}%</td>
+      <td style="color:var(--accent2)">${real}</td>
+      <td style="color:var(--dim)">${Eo.toFixed(1)}%</td></tr>`;
+    ocHtml+=`<div style="background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:9px">
+      <div style="font-size:10px;color:${sec.color};font-family:Share Tech Mono;margin-bottom:3px">${sec.name}</div>
+      <div style="font-size:11px;color:var(--dim);font-family:Share Tech Mono">μ·α = ${(sec.mu*sec.alpha).toFixed(2)} cP</div>
+      <div style="font-size:15px;color:var(--accent2);font-family:Orbitron;margin-top:4px">E_O = ${Eo.toFixed(0)}%</div>
+    </div>`;
+  });
+  ocHtml+='</div>';
+  ocDiv.innerHTML=ocHtml;
+}
+
+function drawEnergy(){
+  const {Qreb,Qcond,Qtotal,costH,feed,steam,eprice,fKer,fLgo,fHgo}=ST;
+  const Qstrip=feed*.012*steam;
+  const Qpre=feed*.08;
+  const Qside=(fKer+fLgo+fHgo)*.015;
+
+  const cards=[
+    {l:'Rehervidor',   v:Qreb.toFixed(1),  u:'MW',    s:'Q_reb = F·Cp·ΔT·η',       c:'var(--accent)'},
+    {l:'Condensador',  v:Qcond.toFixed(1), u:'MW',    s:'Q_cond ≈ Q_reb·(R+1)/R',  c:'var(--blue)'},
+    {l:'Precalentamiento',v:Qpre.toFixed(1),u:'MW',   s:'Intercamb. crudo-efluente',c:'var(--yellow)'},
+    {l:'Stripping',    v:Qstrip.toFixed(1),u:'MW',    s:`Vapor ${(steam*10).toFixed(0)}% wt`, c:'var(--teal)'},
+    {l:'Costo Total/h',v:'$'+costH.toFixed(0),u:'USD/h',s:`@${eprice} USD/MWh`,    c:'var(--green)'},
+    {l:'Costo/Barril', v:'$'+(costH/feed/6.29).toFixed(2),u:'USD/bbl',s:'Costo energético unit.', c:'var(--accent2)'}
+  ];
+  document.getElementById('energy-grid').innerHTML=cards.map(c=>`
+    <div class="energy-card">
+      <div class="energy-val" style="color:${c.c}">${c.v} <span style="font-size:12px;font-family:Rajdhani">${c.u}</span></div>
+      <div class="energy-lbl">${c.l}</div><div class="energy-sub">${c.s}</div>
+    </div>`).join('');
+
+  // Bar chart
+  const cv1=document.getElementById('energy-canvas');
+  if(cv1){
+    const ctx=cv1.getContext('2d'),W=cv1.width,H=cv1.height;
+    ctx.fillStyle='#0a0c10';ctx.fillRect(0,0,W,H);
+    const items=[
+      {l:'Rehervidor',q:Qreb,c:'#ff6b1a'},{l:'Condensador',q:Qcond,c:'#2196f3'},
+      {l:'Precalent.',q:Qpre,c:'#ffc107'},{l:'Stripping',q:Qstrip,c:'#00bcd4'},
+      {l:'Corrientes',q:Qside,c:'#a5d6a7'}
+    ];
+    const maxQ=Math.max(...items.map(i=>i.q));
+    const bw=(W-60)/items.length-8,bot=H-28;
+    items.forEach((it,i)=>{
+      const x=30+i*(bw+8);
+      const bh=Math.round((it.q/maxQ)*(H-50));
+      ctx.fillStyle=it.c+'44';ctx.fillRect(x,bot-bh,bw,bh);
+      ctx.strokeStyle=it.c;ctx.lineWidth=1.5;ctx.strokeRect(x,bot-bh,bw,bh);
+      ctx.fillStyle=it.c;ctx.font='bold 11px Share Tech Mono';ctx.textAlign='center';
+      ctx.fillText(it.q.toFixed(1),x+bw/2,bot-bh-5);
+      ctx.fillStyle='#4a6070';ctx.font='9px Share Tech Mono';
+      ctx.fillText(it.l,x+bw/2,bot+12);
+    });
+    ctx.fillStyle='#4a6070';ctx.font='9px Share Tech Mono';ctx.textAlign='left';ctx.fillText('MW',4,14);
+  }
+
+  // Sensitivity curve
+  const cv2=document.getElementById('sens-canvas');
+  if(cv2){
+    const ctx=cv2.getContext('2d'),W=cv2.width,H=cv2.height;
+    const pl=42,pr=10,pt=18,pb=26;
+    ctx.fillStyle='#0a0c10';ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle='#1e2d3d';ctx.lineWidth=.7;
+    for(let i=0;i<=4;i++){const y=pt+i*(H-pt-pb)/4;ctx.beginPath();ctx.moveTo(pl,y);ctx.lineTo(W-pr,y);ctx.stroke();}
+    const pts=[];
+    for(let r=1;r<=8;r+=.2){
+      const Qr=ST.feed*.44*(ST.treb/100)*ST.pres*.92;
+      const Qc=Qr*(r+1)/r*.9;
+      pts.push({r,cost:(Qr+Qc*.3)*eprice});
+    }
+    const maxC=Math.max(...pts.map(p=>p.cost)),minC=Math.min(...pts.map(p=>p.cost));
+    const toX=r=>pl+(r-1)/7*(W-pl-pr);
+    const toY=c=>pt+(1-(c-minC)/(maxC-minC))*(H-pt-pb);
+    ctx.beginPath();ctx.strokeStyle='#ff6b1a';ctx.lineWidth=2;
+    pts.forEach((p,i)=>i?ctx.lineTo(toX(p.r),toY(p.cost)):ctx.moveTo(toX(p.r),toY(p.cost)));ctx.stroke();
+    ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(toX(p.r),toY(p.cost)):ctx.moveTo(toX(p.r),toY(p.cost)));
+    ctx.lineTo(toX(pts[pts.length-1].r),H-pb);ctx.lineTo(toX(pts[0].r),H-pb);ctx.closePath();
+    ctx.fillStyle='rgba(255,107,26,.1)';ctx.fill();
+    const cp=pts.reduce((a,b)=>Math.abs(b.r-ST.ref)<Math.abs(a.r-ST.ref)?b:a);
+    ctx.beginPath();ctx.arc(toX(cp.r),toY(cp.cost),5,0,Math.PI*2);ctx.fillStyle='#ff6b1a';ctx.fill();
+    ctx.fillStyle='#ff6b1a';ctx.font='9px Share Tech Mono';ctx.textAlign='center';
+    ctx.fillText('R/D='+ST.ref.toFixed(1),toX(cp.r),toY(cp.cost)-8);
+    for(let r=1;r<=8;r++){ctx.fillStyle='#4a6070';ctx.font='8px Share Tech Mono';ctx.textAlign='center';ctx.fillText(r,toX(r),H-pb+12);}
+    ctx.fillStyle='#4a6070';ctx.textAlign='center';ctx.fillText('R/D →',W/2,H-2);
+    ctx.textAlign='left';ctx.fillText('USD/h',2,14);
+    // Y axis ticks
+    for(let i=0;i<=4;i++){
+      const c=minC+(maxC-minC)*i/4;
+      ctx.fillStyle='#4a6070';ctx.font='8px Share Tech Mono';ctx.textAlign='right';
+      ctx.fillText('$'+Math.round(c),pl-2,toY(c)+3);
+    }
+  }
+
+  document.getElementById('energy-summary').innerHTML=`
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
+      <div><span style="color:var(--dim)">Consumo específico: </span><span style="color:var(--accent2)">${(Qtotal/feed*1000).toFixed(1)} kWh/m³</span></div>
+      <div><span style="color:var(--dim)">Intensidad energética: </span><span style="color:var(--accent2)">${(Qtotal/feed/6.29*1000).toFixed(1)} Wh/bbl</span></div>
+      <div><span style="color:var(--dim)">Relación cond/reb: </span><span style="color:var(--accent2)">${(Qcond/Qreb).toFixed(2)}</span></div>
+    </div>`;
+}
+
+function showTab(name){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  document.querySelectorAll('.tab').forEach(t=>{if(t.getAttribute('onclick')?.includes("'"+name+"'"))t.classList.add('active');});
+  if(name==='mct')    calcMCT();
+  if(name==='murph')  drawMurphree();
+  if(name==='energy') drawEnergy();
+}
+
+const msgs=['SIMULACIÓN ACTIVA — Convergencia OK','SIMULACIÓN ACTIVA — Fenske-Underwood calculado',
+            'SIMULACIÓN ACTIVA — Balance de masa cerrado','SIMULACIÓN ACTIVA — Perfiles actualizados',
+            'SIMULACIÓN ACTIVA — Eficiencia Murphree aplicada'];
+setInterval(()=>{const el=document.getElementById('status-text');if(el)el.textContent=msgs[Math.floor(Math.random()*msgs.length)];},3200);
+
+update();
+
+// ══════════════════════════════════════════════════════
+//  SISTEMA DE LICENCIAS COMERCIAL - Gustavo Sanchez 2026
+//  Validacion via Google Apps Script + bloqueo dispositivo
+//  Clave admin: GSADMIN-2026
+// ══════════════════════════════════════════════════════
+
+var APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwT1AUVign-rP9BPnjUIFykCZn8X8kzWzpKTwJWmCqS9y1Za5dmeIDmVvGLgWHmFJTt/exec';
+var SHEET_CSV_MOODLE     = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vS09mIetefP20COTyf40Ai_gCR1LWZhqESvPdTZrLSF9Dwjg-fo9iYOGCVDQXKHdgh8VyuAKUtEB6kc/pub?gid=0&single=true&output=csv';
+var SHEET_CSV_COMERCIAL  = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vStyv7GZHSdRswt5r5mpXfI61SiA1oQ8IDUQnjXIVDej75n7COn-EpeuKT76u8aS1hQo9yOt04GSnpc/pub?gid=0&single=true&output=csv';
+var CLAVE_ADMIN     = 'GSADMIN-2026';
+var SS_KEY          = 'crudos_licencia_v1';
+var licenciaActiva  = null;
+
+var CLAVES_LOCAL = [
+  { clave:'GS-2026-PRIVADO-USO-P001', nombre:'Gustavo Sanchez', inst:'PRIVADO', grupo:'USO', activa:true },
+  { clave:'GS-2026-COM-DEST-N001',    nombre:'Demo 1',          inst:'COM',     grupo:'DEST', activa:true },
+  { clave:'GS-2026-COM-DEST-N003',    nombre:'Demo 3',          inst:'COM',     grupo:'DEST', activa:true },
+];
+
+function generarHuella() {
+  var datos = [navigator.userAgent, navigator.language, screen.width+'x'+screen.height,
+               screen.colorDepth, new Date().getTimezoneOffset(), navigator.platform||''].join('|');
+  var hash = 0;
+  for (var i = 0; i < datos.length; i++) { hash = ((hash << 5) - hash) + datos.charCodeAt(i); hash |= 0; }
+  return Math.abs(hash).toString(36).toUpperCase();
+}
+
+function cargarClavesExtra() {
+  try { return JSON.parse(localStorage.getItem('crudos_claves_extra') || '[]'); } catch(e) { return []; }
+}
+function todasLasClaves() { return CLAVES_LOCAL.concat(cargarClavesExtra()); }
+
+function parsearCSV(texto) {
+  var lineas = texto.trim().split('\n').map(function(l){ return l.trim(); }).filter(function(l){ return l; });
+  if (lineas.length < 2) return [];
+  var headers = lineas[0].split(',').map(function(h){ return h.trim().toLowerCase().replace(/\r/g,''); });
+  return lineas.slice(1).map(function(linea) {
+    var vals = linea.split(',').map(function(v){ return v.trim().replace(/\r/g,''); });
+    var obj  = {};
+    headers.forEach(function(h, i){ obj[h] = vals[i] || ''; });
+    return obj;
+  });
+}
+
+async function buscarEnCSV(url, inputClave) {
+  try {
+    var fetchP   = fetch(url + '&t=' + Date.now());
+    var timeoutP = new Promise(function(_,r){ setTimeout(function(){ r(new Error('timeout')); }, 6000); });
+    var resp = await Promise.race([fetchP, timeoutP]);
+    if (!resp.ok) return null;
+    var texto = await resp.text();
+    var filas = parsearCSV(texto);
+    var fila  = filas.find(function(f) {
+      var claveOk  = (f.clave || '').trim().toUpperCase() === inputClave;
+      var activaOk = ['TRUE','VERDADERO','SI','SI','1','YES'].includes((f.activa || '').trim().toUpperCase());
+      return claveOk && activaOk;
+    });
+    if (fila) return {
+      admin: false, clave: inputClave,
+      nombre: fila.nombre || '',
+      inst:   fila.institucion || fila.inst || '',
+      grupo:  fila.grupo || '',
+      fuente: 'sheet'
+    };
+    return null;
+  } catch(e) {
+    console.warn('[Licencias] CSV no disponible:', url, e.message);
+    return null;
+  }
+}
+
+async function verificarClaveRemota(inputClave) {
+  inputClave = inputClave.trim().toUpperCase();
+  if (inputClave === CLAVE_ADMIN) return { admin: true };
+  var huella = generarHuella();
+
+  // 1 — Intentar Apps Script (comercial, con bloqueo por dispositivo)
+  try {
+    var url  = APPS_SCRIPT_URL + '?accion=verificar&clave=' + encodeURIComponent(inputClave) + '&huella=' + encodeURIComponent(huella);
+    var resp = await Promise.race([fetch(url), new Promise(function(_,r){ setTimeout(function(){ r(new Error('t')); }, 8000); })]);
+    if (resp.ok) {
+      var data = await resp.json();
+      console.log('[Licencias] Apps Script:', data);
+      if (data.ok) return { admin:false, clave:inputClave, nombre:data.nombre||'', inst:data.producto||'COM', grupo:data.producto||'', nuevo:data.nuevo||false, fuente:'script' };
+      if (data.bloqueado) return { error: data.msg, bloqueado: true };
+      // Si no encontró en Apps Script, continuar con CSV
+    }
+  } catch(e) { console.warn('[Licencias] Apps Script no disponible:', e.message); }
+
+  // 2 — Intentar hoja Moodle CSV
+  var resMoodle = await buscarEnCSV(SHEET_CSV_MOODLE, inputClave);
+  if (resMoodle) return resMoodle;
+
+  // 3 — Intentar hoja Comercial CSV
+  var resCom = await buscarEnCSV(SHEET_CSV_COMERCIAL, inputClave);
+  if (resCom) return resCom;
+
+  // 4 — Fallback lista local
+  var todas      = todasLasClaves();
+  var encontrada = todas.find(function(c){ return c.clave.toUpperCase() === inputClave && c.activa !== false; });
+  if (encontrada) return { admin:false, clave:inputClave, nombre:encontrada.nombre||'', inst:encontrada.inst||'', grupo:encontrada.grupo||'', fuente:'local' };
+
+  return null;
+}
+
+async function activarLicencia() {
+  var inputEl = document.getElementById('inputClave');
+  var btnEl   = document.querySelector('.act-btn');
+  var err     = document.getElementById('errorClave');
+  var input   = inputEl.value;
+  err.textContent = ''; inputEl.style.borderColor = '';
+  if (!input.trim()) { err.textContent = 'Ingresa una clave de licencia.'; return; }
+  btnEl.textContent = '⏳ VERIFICANDO...'; btnEl.disabled = true;
+  err.style.color = '#2196f3'; err.textContent = 'CONSULTANDO SERVIDOR DE LICENCIAS...';
+  var resultado = await verificarClaveRemota(input);
+  btnEl.textContent = '▶ ACTIVAR'; btnEl.disabled = false;
+  err.style.color = '#f44336'; err.textContent = '';
+  if (!resultado) { err.textContent = '✕ CLAVE INVALIDA. VERIFICA QUE LA ESCRIBISTE CORRECTAMENTE.'; inputEl.style.borderColor = '#f44336'; return; }
+  if (resultado.error) { err.style.color = resultado.bloqueado ? '#f44336' : '#ff9800'; err.textContent = (resultado.bloqueado ? '🔒 ' : '⚠ ') + resultado.error; return; }
+  if (resultado.admin) { document.getElementById('pantallaActivacion').classList.add('oculto'); abrirAdmin(); return; }
+  sessionStorage.setItem(SS_KEY, JSON.stringify(resultado));
+  licenciaActiva = resultado;
+  mostrarBadge(resultado);
+  document.getElementById('pantallaActivacion').classList.add('oculto');
+  if (resultado.nuevo) setTimeout(function(){ alert('LICENCIA ACTIVADA Y REGISTRADA EN ESTE DISPOSITIVO.\nEsta licencia es personal e intransferible.'); }, 300);
+}
+
+function cerrarSesion() {
+  if (!confirm('Cerrar sesion? Se volvera a pedir la licencia.')) return;
+  sessionStorage.removeItem(SS_KEY);
+  licenciaActiva = null;
+  document.getElementById('badgeLicencia').textContent = '';
+  document.getElementById('btnCerrarSesion').style.display = 'none';
+  document.getElementById('inputClave').value = '';
+  document.getElementById('inputClave').style.borderColor = '';
+  document.getElementById('errorClave').textContent = '';
+  document.getElementById('pantallaActivacion').classList.remove('oculto');
+}
+
+function mostrarBadge(lic) {
+  var b = document.getElementById('badgeLicencia');
+  b.textContent = '✓ ' + (lic.nombre ? lic.nombre : lic.inst);
+  b.title = 'Licencia: ' + lic.clave;
+  document.getElementById('btnCerrarSesion').style.display = 'inline-block';
+}
+
+// Panel Admin
+function abrirAdmin() { renderTablaAdmin(); document.getElementById('panelAdmin').classList.add('visible'); }
+function cerrarAdmin() {
+  document.getElementById('panelAdmin').classList.remove('visible');
+  if (!licenciaActiva) { document.getElementById('pantallaActivacion').classList.remove('oculto'); document.getElementById('inputClave').value = ''; }
+}
+async function renderTablaAdmin() {
+  var tbody = document.getElementById('tablaClaves');
+  var msg   = document.getElementById('adminMsg');
+  tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#5a7080;padding:12px;">CARGANDO...</td></tr>';
+  try {
+    var url  = APPS_SCRIPT_URL + '?accion=ping';
+    var resp = await Promise.race([fetch(url), new Promise(function(_,r){ setTimeout(function(){ r(new Error('t')); }, 5000); })]);
+    if (resp.ok) {
+      tbody.innerHTML = '';
+      todasLasClaves().forEach(function(c, i) {
+        var tr = document.createElement('tr');
+        tr.innerHTML = '<td>'+(i+1)+'</td><td style="font-size:10px;">'+c.clave+'</td><td>'+(c.nombre||'—')+'</td><td>'+(c.inst||'—')+'</td><td>'+(c.grupo||'—')+'</td><td><span class="tag-activa">ACTIVA</span></td><td><span style="color:#5a7080;font-size:9px;">local</span></td>';
+        tbody.appendChild(tr);
+      });
+      msg.style.color = '#4caf50';
+      msg.innerHTML = 'APPS SCRIPT CONECTADO — <a href="https://docs.google.com/spreadsheets/d/1gMdsRWSv-GEZQifUjEbsmzc4n_fq0ECe0DAyDCyH6jY/edit" target="_blank" style="color:#ffaa44;">VER GOOGLE SHEET</a>';
+      return;
+    }
+  } catch(e) {}
+  var todas = todasLasClaves();
+  tbody.innerHTML = '';
+  todas.forEach(function(c, i) {
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td>'+(i+1)+'</td><td style="font-size:10px;">'+c.clave+'</td><td>'+(c.nombre||'—')+'</td><td>'+(c.inst||'—')+'</td><td>'+(c.grupo||'—')+'</td><td><span class="'+(c.activa!==false?'tag-activa':'tag-inactiva')+'">'+(c.activa!==false?'ACTIVA':'INACTIVA')+'</span></td><td>'+(c.activa!==false?'<button class="btn-admin-del" onclick="toggleClave(\''+c.clave+'\')" title="Desactivar">⏸</button>':'<button class="btn-admin-del" onclick="toggleClave(\''+c.clave+'\')" title="Activar">▶</button>')+'<button class="btn-admin-del" onclick="eliminarClave(\''+c.clave+'\')" title="Eliminar">🗑</button></td>';
+    tbody.appendChild(tr);
+  });
+  msg.style.color = '#ff9800'; msg.textContent = 'MODO LOCAL — ' + todas.length + ' LICENCIAS';
+}
+function previewClave() {
+  var inst  = (document.getElementById('newInst').value  || 'INST').toUpperCase().replace(/\s/g,'');
+  var grupo = (document.getElementById('newGrupo').value || 'GRP').toUpperCase().replace(/\s/g,'');
+  var num   = String(document.getElementById('newNum').value || '1').padStart(3,'0');
+  document.getElementById('previewClave').textContent = 'PREVIEW: GS-'+new Date().getFullYear()+'-'+inst+'-'+grupo+'-N'+num;
+}
+function agregarClave() {
+  var nombre = document.getElementById('newNombre').value.trim();
+  var inst   = document.getElementById('newInst').value.trim().toUpperCase().replace(/\s/g,'');
+  var grupo  = document.getElementById('newGrupo').value.trim().toUpperCase().replace(/\s/g,'');
+  var num    = String(document.getElementById('newNum').value || '1').padStart(3,'0');
+  var msg    = document.getElementById('adminMsg');
+  if (!inst || !grupo) { msg.style.color='#f44336'; msg.textContent='COMPLETA AL MENOS INSTITUCION Y GRUPO.'; return; }
+  var clave  = 'GS-'+new Date().getFullYear()+'-'+inst+'-'+grupo+'-N'+num;
+  var nueva  = { clave:clave, nombre:nombre, inst:inst, grupo:grupo, activa:true };
+  var extras = cargarClavesExtra();
+  if (todasLasClaves().some(function(c){ return c.clave===clave; })) { msg.style.color='#f44336'; msg.textContent='ESA CLAVE YA EXISTE.'; return; }
+  extras.push(nueva);
+  localStorage.setItem('crudos_claves_extra', JSON.stringify(extras));
+  document.getElementById('newNombre').value=''; document.getElementById('newInst').value='';
+  document.getElementById('newGrupo').value=''; document.getElementById('newNum').value='';
+  document.getElementById('previewClave').textContent='';
+  msg.style.color='#4caf50'; msg.textContent='CLAVE CREADA: '+clave;
+  renderTablaAdmin();
+}
+function toggleClave(clave) {
+  var extras = cargarClavesExtra();
+  var idx    = extras.findIndex(function(c){ return c.clave===clave; });
+  if (idx>=0) { extras[idx].activa=!extras[idx].activa; localStorage.setItem('crudos_claves_extra',JSON.stringify(extras)); renderTablaAdmin(); }
+}
+function eliminarClave(clave) {
+  if (!confirm('Eliminar licencia '+clave+'?')) return;
+  localStorage.setItem('crudos_claves_extra', JSON.stringify(cargarClavesExtra().filter(function(c){ return c.clave!==clave; })));
+  renderTablaAdmin();
+}
+function exportarClaves() {
+  var todas  = todasLasClaves();
+  var lineas = ['clave,nombre,inst,grupo,activa'].concat(todas.map(function(c){ return c.clave+','+(c.nombre||'')+','+(c.inst||'')+','+(c.grupo||'')+',' +(c.activa!==false); }));
+  var a      = document.createElement('a');
+  a.href     = URL.createObjectURL(new Blob([lineas.join('\n')],{type:'text/plain'}));
+  a.download = 'licencias_crudos.txt'; a.click();
+}
+
+// Modal admin desde pie
+function abrirModalAdmin() {
+  document.getElementById('inputAdminAcceso').value = '';
+  document.getElementById('errorAdmin').textContent = '';
+  document.getElementById('modalAdminAcceso').style.display = 'flex';
+  setTimeout(function(){ document.getElementById('inputAdminAcceso').focus(); }, 80);
+}
+function cerrarModalAdmin() { document.getElementById('modalAdminAcceso').style.display = 'none'; }
+function verificarAdmin() {
+  var val = document.getElementById('inputAdminAcceso').value.trim().toUpperCase();
+  if (val === CLAVE_ADMIN) { cerrarModalAdmin(); abrirAdmin(); }
+  else {
+    document.getElementById('errorAdmin').textContent = '✕ CLAVE INCORRECTA';
+    setTimeout(function(){ document.getElementById('errorAdmin').textContent=''; }, 2000);
+  }
+}
+document.addEventListener('DOMContentLoaded', function(){
+  document.getElementById('modalAdminAcceso').addEventListener('click', function(e){ if(e.target===this) cerrarModalAdmin(); });
+  // Restaurar sesion
+  try {
+    var guardada = JSON.parse(sessionStorage.getItem(SS_KEY) || 'null');
+    if (guardada && guardada.clave) { licenciaActiva=guardada; mostrarBadge(guardada); document.getElementById('pantallaActivacion').classList.add('oculto'); }
+  } catch(e){}
+});
+</script>
+
+<!-- LICENCIA DE USO -->
+<div class="licencia-pie">
+  <div style="font-weight:bold;font-size:12px;color:#ff6b1a;margin-bottom:8px;letter-spacing:2px;">
+    📄 LICENCIA DE USO — SOFTWARE EDUCATIVO
+  </div>
+  <div><b style="color:#c8d8e8;">Nombre:</b> Simulador de Operaciones Unitarias — Destilacion Multicomponente Crudos del Mundo</div>
+  <div style="margin-top:4px;"><b style="color:#c8d8e8;">Autor:</b> Gustavo Sanchez &nbsp;&nbsp; <b style="color:#c8d8e8;">Año:</b> 2026</div>
+  <div style="margin-top:8px;">Este software es una herramienta educativa destinada a la ensenanza de ingenieria quimica y simulacion de procesos.<br>
+  Se concede al usuario una licencia personal, no exclusiva y no transferible para uso educativo.</div>
+  <div style="margin-top:8px;"><b style="color:#c8d8e8;">Esta prohibido:</b> copiar o redistribuir el software · modificar el codigo · vender sin autorizacion del autor</div>
+  <div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+    <span style="font-weight:bold;color:#ff6b1a;">© 2026 Gustavo Sanchez — Todos los derechos reservados.</span>
+    <span id="btnAccesoAdmin" title="Acceso administrador" onclick="abrirModalAdmin()"
+      style="cursor:pointer;opacity:0.2;font-size:15px;transition:opacity .2s;"
+      onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='0.2'">🛡️</span>
+  </div>
+</div>
+
+</body>
+</html>
